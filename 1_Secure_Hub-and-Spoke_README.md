@@ -8,5 +8,11 @@ Publicly exposed databases and VMs with public IPs are two of the most common cl
 | Resource Group| Virtual Network | Address Space | Purpose |
 | :--- | :--- | :--- | :--- |
 | rg-hub | Hub-Vnet | 10.0.0.0/24 & 10.0.0.0/26 (AzureBastionSubnet)| Hosts Azure Bastion |
-| rg-spokes | Web Spoke Vnet | 10.1.0.0/24 | Linux VM (B1s) with no public IP | 
-| rg-spokes | Database Spoke Vnet | 10.2.0.0/24, 10.2.0.0/27 (Private Endpoint Subnet) | Azure SQL Private Endpoint |
+| rg-spokes | Web_Spoke-Vnet | 10.1.0.0/24 | Ubuntu-VM (D2als_v6) with no public IP | 
+| rg-spokes | Database_Spoke-Vnet | 10.2.0.0/24, 10.2.0.0/27 (Private Endpoint Subnet) | Azure SQL Private Endpoint |
+
+## Traffic Flow
+
+## 3. Security & Least Privilege Controls
+
+## 4.Troubleshooting & Lessons Learned
