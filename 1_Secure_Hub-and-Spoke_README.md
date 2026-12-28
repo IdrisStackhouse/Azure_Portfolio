@@ -27,6 +27,12 @@ peer-web-to-database/peer-database-to-web
 3. The VM reaches the endpoint on TCP 1433 over the Web-to-Database peering. The nsg-database-spoke only allows 10.2.0.0/24 on port 1433 and denies everything else inbound. Database-Spoke-Subnet's private endpoint network policy is set to Network Security Groups. 
 4. Azure Policy deny_public_ip-spokes denies Microsoft.Network/publicIPAdresses in rg-spokes. Bastion lives in rg-hub, wehre the policy does not apply. 
 
+### Design Decisions
+* SQL Server in Central US, Network in EAST US. My subscription wouldn't allow me to create the server in the EAST US, so I had to create it in Central US. The private endpoint has to be in the same region as the Vnet, but the server it points to can be somewhere else. 
+* DNS built by hand. I chose not to use the endpoint wizard's DNS integration so that I could create the zone, A record and the Vnet links myself. The wizard links only the endpoint's own Vnet, which is not where the lookup runs in this design
+* Run Command for most tests. Run coomand goes through the Ubuntu-VM, so that I could test DNS and port 1433 without paying for Bastion. I reserved Bastion for the final SSH session. 
+* Blocked case Simulated. I proved the NSG blocks unauthorized traffic by changing the allow rule's source range. 
+
 ## 3. Security & Least Privilege Controls
 
 ## 4.Troubleshooting & Lessons Learned
