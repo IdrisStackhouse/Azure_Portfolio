@@ -22,10 +22,10 @@ peer-hub-to-database/peer-database-to-hub
 peer-web-to-database/peer-database-to-web
 
 ### Traffic Flow
-1. An admin connects to the VM through Bastion over the Hub-to_Web peering. The nsg-web-spoke allows only TCP 22 from the Bastion Subnet (10.0.0.0/26)
-2. The VM resolves portfolio-sqlserver.database.windows.net through a CNAME, and the Private DNS zone returns the private endpoint's IP of 10.2.0.4.
-3. The VM reaches the endpoint on TCP 1433 over the Web-to-Database peering. The nsg-database-spoke only allows 10.2.0.0/24 on port 1433 and denies everything else inbound. Database-Spoke-Subnet's private endpoint network policy is set to Network Security Groups. 
-4. Azure Policy deny_public_ip-spokes denies Microsoft.Network/publicIPAdresses in rg-spokes. Bastion lives in rg-hub, wehre the policy does not apply. 
+1. An admin connects to the VM through Bastion over the Hub-to_Web peering. The `nsg-web-spoke` allows only TCP 22 from the Bastion Subnet (10.0.0.0/26)
+2. The VM resolves `portfolio-sqlserver.database.windows.net` through a CNAME, and the Private DNS zone returns the private endpoint's IP of 10.2.0.4.
+3. The VM reaches the endpoint on TCP 1433 over the Web-to-Database peering. The `nsg-database-spoke` only allows 10.2.0.0/24 on port 1433 and denies everything else inbound. Database-Spoke-Subnet's private endpoint network policy is set to Network Security Groups. 
+4. Azure Policy `deny_public_ip-spokes` denies `Microsoft.Network/publicIPAdresses` in `rg-spokes`. Bastion lives in rg-hub, wehre the policy does not apply. 
 
 ### Design Decisions
 * SQL Server in Central US, Network in EAST US. My subscription wouldn't allow me to create the server in the EAST US, so I had to create it in Central US. The private endpoint has to be in the same region as the Vnet, but the server it points to can be somewhere else. 
@@ -34,5 +34,11 @@ peer-web-to-database/peer-database-to-web
 * Blocked case Simulated. I proved the NSG blocks unauthorized traffic by changing the allow rule's source range. 
 
 ## 3. Security & Least Privilege Controls
+| Threat/Risk Vector | Control Implemented | Verification Method |
+| :--- | :--- | :--- |
+|Public Database Exposure| Public network access disabled on `portfolio-sqlserver`. Private Endpoint and Private DNS zone linked to the Web spoke | `nslookup` from the Web VM resolves the FQDN to 10.2.0.4 |
+|Brute Force SSH/RDP| No public IP on the VM NIC: `nsg-web-spoke` allows SSH only from the Bastion subnet | NIC shows no public IP |
+|Lateral Movement| Subnet NSG on the Database subent allows only TCP 1433 from 10.2.0.0/24 and denies other inbound traffic. Private endpoint network policy enabled | `nc -zv -w 5 10.2.0.4 1433` - scan for a listening open port without sending data, and print a detailed status with a 5-second timeout to 10.2.0.4 over 1433 MSSQL/AzureSQL. Succeeded from the WebVM With the allow rule' ssource changed to 10.9.9.0/24, the connection timed out |
+|Accidental Public IP Misconfiguration| Azure Policy `deny_publis_ip-spokes` | Create a standalone Public IP in rg-spokes returned `RequestDisalloweByPolicy` error |
 
 ## 4.Troubleshooting & Lessons Learned
