@@ -3,6 +3,23 @@
 ## 1. Overview & Business Problem
 Publicly exposed databases and VMs with public IPs are two of the most common cloud breach paths. This project builds an Azure hub-and-spoke network where a web-tier Linux VM can only be reached through Azure Bastion, an Azure SQL Database is only reachable by private IP, and Azure Policy blocks public IP creation so the design can't be undone by accident. 
 
+#### Resource Key
+
+| Name in Project | Type | Role in the Design |
+|:---|:---|:---|
+| `Hub-Vnet` / `AzureBastionSubnet` | Virtual Network / Subnet | The hub. Hosts Bastion and peers to both spokes. |
+| `Web_Spoke-Vnet` / `Web_Spoke-Subnet` | Virtual Network / Subnet | The Web tier. Hosts the Ubuntu VM. |
+| `Database_Spoke-Vnet` / `Database_Spoke-Subnet` | Virtual Network / Subnet | The Database tier. Hosts the SQL private endpoint. |
+| `Ubuntu-VM` | Virtual Machine | The test host in the Web tier. Used to run `nslookup` and `nc`. |
+| `ubuntu-vm25` | Network Interface | The Ubuntu-VM's NIC. Effective routes are read here. |
+| `AzureBastion` | Bastion Host | Admin access to the VM without giving the VM a public IP. Deployed only for validation. |
+| `portfolio-sqlserver` / `portfolio-sqldb` | Azure SQL Server / Database | The database service (free offer, public access disabled). |
+| `is-portfolio-sqlserver` | Private Endpoint | The private entry point to the SQL server (10.2.0.4). |
+| `privatelink.database.windows.net` | Private DNS Zone | Resolves the SQL name to the private endpoint's IP. |
+| `nsg-web-spoke` / `nsg-database-spoke` | Network Security Group | Subnet-level filtering for each spoke. |
+| `Ubuntu-VM-nsg` | Network Security Group | NIC-level NSG created with the Ubuntu-VM. Default rules only. |
+| `deny_public_ip-spokes` | Azure Policy Assignment | Denies public IP creation in the resource group `rg-spokes`. |
+
 ## 2. Architecture Diagram
 
 | Resource Group| Virtual Network | Address Space | Purpose |
@@ -36,7 +53,7 @@ peer-web-to-database/peer-database-to-web
 ## 3. Security & Least Privilege Controls
 | Threat/Risk Vector | Control Implemented | Verification Method |
 | :--- | :--- | :--- |
-|Public Database Exposure| Public network access disabled on `portfolio-sqlserver`. Private Endpoint and Private DNS zone linked to the Web spoke | `nslookup` from the Web VM resolves the FQDN to 10.2.0.4 |
+|Public Database Exposure| Public network access disabled on `portfolio-sqlserver`. Private Endpoint and Private DNS zone linked to the Web spoke | `nslookup` from the Ubuntu-VM resolves the FQDN to 10.2.0.4 |
 |Brute Force SSH/RDP| No public IP on the VM NIC: `nsg-web-spoke` allows SSH only from the Bastion subnet | NIC shows no public IP |
 |Lateral Movement| Subnet NSG on the Database subent allows only TCP 1433 from 10.2.0.0/24 and denies other inbound traffic. Private endpoint network policy enabled | `nc -zv -w 5 10.2.0.4 1433` - scan for a listening open port without sending data, and print a detailed status with a 5-second timeout to 10.2.0.4 over 1433 MSSQL/AzureSQL. Succeeded from the WebVM With the allow rule' ssource changed to 10.9.9.0/24, the connection timed out |
 |Accidental Public IP Misconfiguration| Azure Policy `deny_publis_ip-spokes` | Create a standalone Public IP in rg-spokes returned `RequestDisalloweByPolicy` error |
@@ -58,17 +75,26 @@ Issue 1: Bastion deployment denied by policy [reproduced on purpose]
 * Evidence: Policy scope before-and-after, the activity log entry, the error text, and the assignments list with no policy on rg-hub
 * Note: I created the first assignment six daays before I tested it, so I can't say how long enforcement takes to start. 
 
-Issue 2: Web VM could not reach the SQL private endpoint [reproduced on purpose]
+Issue 2: Ubuntu-VM could not reach the SQL private endpoint [reproduced on purpose]
 
 * Ticket Summary: "The web server can't connect to the database, though both are running."
-* Symptom: The connection from the Web VM to the endpoint timed out. With the Web-to-Database peering deleted, I received the error:
+* Symptom: The connection from the Ubuntu-VM to the endpoint timed out. With the Web-to-Database peering deleted, I received the error:
     ```
     nc: connect to 10.2.0.4 port 1433 (tcp) timed out: Operation now in progress
     ```
-* Root Cause: Both spokes were peered to the hub but not to each other. The hub has no gateway or firewall to forward traffic between them, and VNet peering is non-transitive, meaning traffic from one spoke can't pass through the hub to the other. The Web spoke had no route to 10.2.0.0/24. In this design, the spokes need direct peering.
-* Resolution: Recreated `peer-web-to-database` and `peer-database-to-web`. Effective routes on the VM's NIC show 10.2.0.0/24 with the next hop type VNet peering, and `nc` succeeds again.
+* Root Cause: Both spokes were peered to the hub but not to each other. The hub has no gateway or firewall to forward traffic between them, and Vnet peering is non-transitive, meaning traffic from one spoke can't pass through the hub to the other. The Web spoke had no route to 10.2.0.0/24. In this design, the spokes need direct peering.
+* Resolution: Recreated `peer-web-to-database` and `peer-database-to-web`. Effective routes on the VM's NIC show 10.2.0.0/24 with the next hop type Vnet peering, and `nc` succeeds again.
 * Lesson: A timeout (silent drop) points to routing or filtering. "Connection refused" would point at the service.
 * Evidence: Peering lists before and after, effective routes before and after, and the `nc` timeout and success.
+
+Issue 3: SQL name resolved to a public address [reproduced on purpose]
+
+* Ticket Summary: "The app is trying to reach the database over the public internet instead of the private network."
+* Symptom: `nslookup` from the Ubuntu-VM followed the CNAME chain through `privatelink.database.windows.net` and `trafficmanager.net` and ended at 20.40.228.131, a public Microsoft address for Azure SQL, not my private endpoint. `nc` to 10.2.0.4 on 1433 succeeded in the same run, so the network path was fine.
+* Root Cause: The Private DNS zone was linked *only* to `Database_Spoke-Vnet`, but the lookup runs from `Web_Spoke-Vnet`. Without a link, the Web spoke couldn't see the zone's A record, so the lookup fell through to public DNS and returned the Microsoft public address instead of 10.2.0.4.
+* Resolution: Added a virtual network link (`link-web-spoke`) from the zone to `Web_Spoke-Vnet`, then ran `sudo resolvectl flush-caches`. `nslookup` now returns 10.2.0.4.
+* Lesson: Routing worked and DNS didn't, so test each layer separately. DNS decides whether the private endpoint is actually used.
+* Evidence: `nslookup` before and after, and the VNet links list showing both 'Completed.'
 
 ## 5. FinOps: Cost & Cleanup Strategy 
 |Resource/Component|Billing Model & Established Rate|FinOps Guardrail Applied|
