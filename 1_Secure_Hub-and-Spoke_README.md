@@ -42,6 +42,21 @@ peer-web-to-database/peer-database-to-web
 |Accidental Public IP Misconfiguration| Azure Policy `deny_publis_ip-spokes` | Create a standalone Public IP in rg-spokes returned `RequestDisalloweByPolicy` error |
 
 ## 4.Troubleshooting & Lessons Learned
+For each issue I note whether I hit it while building or reproduced it deliberately to practice diagnosis.
+
+Issue 1: Bastion deployment denied by policy [reproduced on purpose]
+* Ticket summary: "Deploying the management hostt fails with a policy error. Nobody can administer the virtual machine."
+* Symptom: Validation failed when creating Bastio in rg-hub:
+```
+"code": "RequestDissallowedByPolicy",
+"target:: "Hub-Vnet-IPv4",
+"message": "Resource 'Hub-Vnet-IPv4' was dissallowed by policy. Reasons: 'Public IPs are not allowed in this resource group.'"
+```
+* Root cause: Bastion needs a public IP resource. I assignedthe deny policy to the rg-hub which includes the Bastion. The denied resource was the public IP address, not the Bastion itself.
+* Resolution: Removed `deny_public_ip-hub` from `rg-hub`, and assigned `deny_public_ip-spokes` to `rg-spokes`.
+* Lesson: Policy scope is part of the design. An assignment applies to everything inside its scope, so assigning the deny policy to rg-hub meant Bastion's public IP inherited it and was denied. Assigning the policy/policy scope to rg-spokes, where the VM lived, fixed it.
+* Evidence: Policy scope before-and-after, the activity log entry, the error text, and the assignments list with no policy on rg-hub
+* Note: I created the first assignment six daays before I tested it, so I can't say how long enforcement takes to start. 
 
 ## 5. FinOps: Cost & Cleanup Strategy 
 |Resource/Component|Billing Model & Established Rate|FinOps Guardrail Applied|
