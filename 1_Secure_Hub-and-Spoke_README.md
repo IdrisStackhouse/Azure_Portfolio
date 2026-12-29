@@ -42,3 +42,5 @@ peer-web-to-database/peer-database-to-web
 |Accidental Public IP Misconfiguration| Azure Policy `deny_publis_ip-spokes` | Create a standalone Public IP in rg-spokes returned `RequestDisalloweByPolicy` error |
 
 ## 4.Troubleshooting & Lessons Learned
+
+## 5. FinOps: Cost & Cleanup Strategy 
