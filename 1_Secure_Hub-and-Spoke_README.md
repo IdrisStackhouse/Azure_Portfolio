@@ -44,3 +44,14 @@ peer-web-to-database/peer-database-to-web
 ## 4.Troubleshooting & Lessons Learned
 
 ## 5. FinOps: Cost & Cleanup Strategy 
+|Resource/Component|Billing Model & Established Rate|FinOps Guardrail Applied|
+|:---|:---|:---|
+|Subscription Budget| |Cost aleerts set at 50%, 80%, 90% and 100%, plus a 110% forecast alert. Set before and resource was created.|
+|Azure Bastiton (Basic)||Deployed for validation only and deleted with it's public IP.|
+|Linux VM (Standard_D2als_v6)||Diskless size chosen to cut cost|
+|Azure SQL Database||Overage billing disabled. Auto-pause at the free linit|
+|Private Endpoint||Deleted with the resource group after testing|
+|Private DNS Zone||Deleted with the resource group|
+
+Cost to date: 
+<br> Cleanup:
