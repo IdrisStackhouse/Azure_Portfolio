@@ -45,18 +45,30 @@ peer-web-to-database/peer-database-to-web
 For each issue I note whether I hit it while building or reproduced it deliberately to practice diagnosis.
 
 Issue 1: Bastion deployment denied by policy [reproduced on purpose]
-* Ticket summary: "Deploying the management hostt fails with a policy error. Nobody can administer the virtual machine."
+* Ticket Summary: "Deploying the management hostt fails with a policy error. Nobody can administer the virtual machine."
 * Symptom: Validation failed when creating Bastio in rg-hub:
-```
-"code": "RequestDissallowedByPolicy",
-"target:: "Hub-Vnet-IPv4",
-"message": "Resource 'Hub-Vnet-IPv4' was dissallowed by policy. Reasons: 'Public IPs are not allowed in this resource group.'"
-```
-* Root cause: Bastion needs a public IP resource. I assignedthe deny policy to the rg-hub which includes the Bastion. The denied resource was the public IP address, not the Bastion itself.
+    ```
+    "code": "RequestDissallowedByPolicy",
+    "target:: "Hub-Vnet-IPv4",
+    "message": "Resource 'Hub-Vnet-IPv4' was dissallowed by policy. Reasons: 'Public IPs are not allowed in this resource group.'"
+    ```
+* Root Cause: Bastion needs a public IP resource. I assignedthe deny policy to the rg-hub which includes the Bastion. The denied resource was the public IP address, not the Bastion itself.
 * Resolution: Removed `deny_public_ip-hub` from `rg-hub`, and assigned `deny_public_ip-spokes` to `rg-spokes`.
 * Lesson: Policy scope is part of the design. An assignment applies to everything inside its scope, so assigning the deny policy to rg-hub meant Bastion's public IP inherited it and was denied. Assigning the policy/policy scope to rg-spokes, where the VM lived, fixed it.
 * Evidence: Policy scope before-and-after, the activity log entry, the error text, and the assignments list with no policy on rg-hub
 * Note: I created the first assignment six daays before I tested it, so I can't say how long enforcement takes to start. 
+
+Issue 2: Web VM could not reach the SQL private endpoint [reproduced on purpose]
+
+* Ticket Summary: "The web server can't connect to the database, though both are running."
+* Symptom: The connection from the Web VM to the endpoint timed out. With the Web-to-Database peering deleted, I received the error:
+    ```
+    nc: connect to 10.2.0.4 port 1433 (tcp) timed out: Operation now in progress
+    ```
+* Root Cause: Both spokes were peered to the hub but not to each other. The hub has no gateway or firewall to forward traffic between them, and VNet peering is non-transitive, meaning traffic from one spoke can't pass through the hub to the other. The Web spoke had no route to 10.2.0.0/24. In this design, the spokes need direct peering.
+* Resolution: Recreated `peer-web-to-database` and `peer-database-to-web`. Effective routes on the VM's NIC show 10.2.0.0/24 with the next hop type VNet peering, and `nc` succeeds again.
+* Lesson: A timeout (silent drop) points to routing or filtering. "Connection refused" would point at the service.
+* Evidence: Peering lists before and after, effective routes before and after, and the `nc` timeout and success.
 
 ## 5. FinOps: Cost & Cleanup Strategy 
 |Resource/Component|Billing Model & Established Rate|FinOps Guardrail Applied|
