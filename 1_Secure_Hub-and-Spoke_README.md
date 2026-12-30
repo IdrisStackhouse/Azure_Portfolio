@@ -29,9 +29,9 @@ Publicly exposed databases and VMs with public IPs are two of the most common cl
 | rg-hub | Hub-Vnet | 10.0.0.0/24 & 10.0.0.0/26 (AzureBastionSubnet)| Hosts Azure Bastion |
 | rg-spokes | Web_Spoke-Vnet | 10.1.0.0/24 | Ubuntu-VM (D2als_v6) 10.1.0.4 with no public IP | 
 | rg-spokes | Database_Spoke-Vnet | 10.2.0.0/24, 10.2.0.0/27 (Private Endpoint Subnet) | Hosts Azure SQL Private Endpoint |
-| rg-spokes | is-portfolio-sqlserver (private endpoint) | East US, 10.2.0.4 | Private entry point to portfolio-sqlserever |
+| rg-spokes | is-portfolio-sqlserver (private endpoint) | East US, 10.2.0.4 | Private entry point to portfolio-sqlserver |
 | rg-spokes | portfolio-sqlserver/portfolio-sqldb | Central US, free offer, public network access disabled  | Azure SQL Database |
-| rg-spokes | privatelink.database.windows.net | Private DNS zone, lionked to both spoke Vnets | Resolves the SQL name to 10.2.0.4 |
+| rg-spokes | privatelink.database.windows.net | Private DNS zone, linked to both spoke Vnets | Resolves the SQL name to 10.2.0.4 |
 | rg-spokes | nsg-web-spoke, nsg-database-spoke | Attached to the spoke subnets | Subnet-level filtering |
 
 <b>Vnet Peerings:</b><br>
@@ -48,7 +48,7 @@ peer-web-to-database/peer-database-to-web
 ### Design Decisions
 * <b>SQL Server in Central US, Network in EAST US.</b> My subscription wouldn't allow me to create the server in the EAST US, so I had to create it in Central US. The private endpoint has to be in the same region as the Vnet, but the server it points to can be somewhere else. 
 * <b>DNS built by hand.</b> I chose not to use the endpoint wizard's DNS integration so that I could create the zone, A record and the Vnet links myself. The wizard links only the endpoint's own Vnet, which is not where the lookup runs in this design
-* <b>Run Command for most tests.</b> Run comand goes through the Ubuntu-VM, so that I could test DNS and port 1433 without paying for Bastion. I reserved Bastion for the final SSH session. 
+* <b>Run Command for most tests.</b> Run command goes through the Ubuntu-VM, so that I could test DNS and port 1433 without paying for Bastion. I reserved Bastion for the final SSH session. 
 * <b>Blocked case Simulated.</b> I proved the NSG blocks unauthorized traffic by changing the allow rule's source range. 
 
 ## 3. Security & Least Privilege Controls
@@ -56,21 +56,21 @@ peer-web-to-database/peer-database-to-web
 | :--- | :--- | :--- |
 |<b>Public Database Exposure</b>| Public network access disabled on `portfolio-sqlserver`. Private Endpoint and Private DNS zone linked to the Web spoke | `nslookup` from the Ubuntu-VM resolves the FQDN to 10.2.0.4 |
 |<b>Brute Force SSH/RDP</b>| No public IP on the VM NIC: `nsg-web-spoke` allows SSH only from the Bastion subnet | NIC shows no public IP |
-|<b>Lateral Movement</b>| NSG-Database-Spoke allows only TCP 1433 from 10.1.0.0/24 and denies other inbound traffic. Private endpoint network policy enabled | `nc -zv -w 5 10.2.0.4 1433` - scan for a listening open port without sending data, and print a detailed status with a 5-second timeout to 10.2.0.4 over 1433 MSSQL/AzureSQL. Succeeded from the WebVM With the allow rule' ssource changed to 10.9.9.0/24, the connection timed out |
-|<b>Accidental Public IP Misconfiguration</b>| Azure Policy `deny_public_ip-spokes` | Create a standalone Public IP in rg-spokes returned `RequestDisalloweByPolicy` error |
+|<b>Lateral Movement</b>| NSG-Database-Spoke allows only TCP 1433 from 10.1.0.0/24 and denies other inbound traffic. Private endpoint network policy enabled | `nc -zv -w 5 10.2.0.4 1433` - scan for a listening open port without sending data, and print a detailed status with a 5-second timeout to 10.2.0.4 over 1433 MSSQL/AzureSQL. Succeeded from the WebVM With the allow rule' source changed to 10.9.9.0/24, the connection timed out |
+|<b>Accidental Public IP Misconfiguration</b>| Azure Policy `deny_public_ip-spokes` | Create a standalone Public IP in rg-spokes returned `RequestDisallowedByPolicy` error |
 
 ## 4.Troubleshooting & Lessons Learned
 For each issue I note whether I hit it while building or reproduced it deliberately to practice diagnosis.
 
 <b>Issue 1: Bastion deployment denied by policy</b> [reproduced on purpose]
 * <u>Ticket Summary</u>: "Deploying the management host fails with a policy error. Nobody can administer the virtual machine."
-* <u>Symptom</u>: Validation failed when creating Bastio in rg-hub:
+* <u>Symptom</u>: Validation failed when creating Bastion in rg-hub:
     ```
     "code": "RequestDissallowedByPolicy",
     "target:: "Hub-Vnet-IPv4",
     "message": "Resource 'Hub-Vnet-IPv4' was dissallowed by policy. Reasons: 'Public IPs are not allowed in this resource group.'"
     ```
-* <u>Root Cause</u>: Bastion needs a public IP resource. I assignedthe deny policy to the rg-hub which includes the Bastion. The denied resource was the public IP address, not the Bastion itself.
+* <u>Root Cause</u>: Bastion needs a public IP resource. I assigned the deny policy to the rg-hub which includes the Bastion. The denied resource was the public IP address, not the Bastion itself.
 * <u>Resolution</u>: Removed `deny_public_ip-hub` from `rg-hub`, and assigned `deny_public_ip-spokes` to `rg-spokes`.
 * <u>Lesson learned</u>: Policy scope is part of the design. An assignment applies to everything inside its scope, so assigning the deny policy to rg-hub meant Bastion's public IP inherited it and was denied. Assigning the policy/policy scope to rg-spokes, where the VM lived, fixed it.
 * <u>Evidence</u>: Policy scope before-and-after, the activity log entry, the error text, and the assignments list with no policy on rg-hub
@@ -97,7 +97,7 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * <u>Lesson learned</u>: Routing worked and DNS didn't, so test each layer separately. DNS decides whether the private endpoint is actually used.
 * <u>Evidence</u>: `nslookup` before and after, and the VNet links list showing both 'Completed.'
 
-<b>Issue 4: NSG deny rule hadd no effect on the private endpoint</b> [hit naturally while testing]
+<b>Issue 4: NSG deny rule had no effect on the private endpoint</b> [hit naturally while testing]
 * <u>Ticket summary</u>:
 * <u>Symptom</u>:
 * <u>Root cause</u>:
@@ -109,10 +109,10 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 ## 5. FinOps: Cost & Cleanup Strategy 
 |Resource/Component|Billing Model & Established Rate|FinOps Guardrail Applied|
 |:---|:---|:---|
-|<b>Subscription Budget</b>| |Cost aleerts set at 50%, 80%, 90% and 100%, plus a 110% forecast alert. Set before and resource was created.|
-|<b>Azure Bastion (Basic)</b>||Deployed for validation only and deleted with it's public IP.|
+|<b>Subscription Budget</b>| |Cost alerts set at 50%, 80%, 90% and 100%, plus a 110% forecast alert. Set before any resource was created.|
+|<b>Azure Bastion (Basic)</b>||Deployed for validation only and deleted with its public IP.|
 |<b>Linux VM (Standard_D2als_v6)</b>||Diskless size chosen to cut cost|
-|<b>Azure SQL Database</b>||Overage billing disabled. Auto-pause at the free linit|
+|<b>Azure SQL Database</b>||Overage billing disabled. Auto-pause at the free limit|
 |<b>Private Endpoint</b>||Deleted with the resource group after testing|
 |<b>Private DNS Zone</b>||Deleted with the resource group|
 
@@ -122,6 +122,6 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 ## 6. Support Tooling
 * <b>Network Watcher Evidence</b> 
-* <b>Run Commans:</b> used throughout for `nslookup` and `nc`
+* <b>Run Commands:</b> used throughout for `nslookup` and `nc`
 * <b>Script:</b> `scripts/audit-network.ps1`
 * <b>Tickets:</b> issues 1 to 4 filed as GitHub issues using the ticket template
