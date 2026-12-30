@@ -3,6 +3,8 @@
 ## 1. Overview & Business Problem
 Publicly exposed databases and VMs with public IPs are two of the most common cloud breach paths. This project builds an Azure hub-and-spoke network where a web-tier Linux VM can only be reached through Azure Bastion, an Azure SQL Database is only reachable by private IP, and Azure Policy blocks public IP creation so the design can't be undone by accident. 
 
+<b>Skills Shown:</b> network segmentation, Vnet peering, NSGs, Private Endpoint and Private DNS, Azure Bastion, Azure Policy, layered troubleshooting, cost control
+
 #### Resource Key
 
 | Name in Project | Type | Role in the Design |
@@ -32,10 +34,9 @@ Publicly exposed databases and VMs with public IPs are two of the most common cl
 | rg-spokes | privatelink.database.windows.net | Private DNS zone, lionked to both spoke Vnets | Resolves the SQL name to 10.2.0.4 |
 | rg-spokes | nsg-web-spoke, nsg-database-spoke | Attached to the spoke subnets | Subnet-level filtering |
 
-|Vnet Peerings| 
-| :--- |
- peer-hub-to-web/peer-web-to-hub 
-peer-hub-to-database/peer-database-to-hub
+<b>Vnet Peerings:</b><br>
+peer-hub-to-web/peer-web-to-hub<br>
+peer-hub-to-database/peer-database-to-hub<br>
 peer-web-to-database/peer-database-to-web
 
 ### Traffic Flow
@@ -45,23 +46,23 @@ peer-web-to-database/peer-database-to-web
 4. Azure Policy `deny_public_ip-spokes` denies `Microsoft.Network/publicIPAdresses` in `rg-spokes`. Bastion lives in rg-hub, wehre the policy does not apply. 
 
 ### Design Decisions
-* SQL Server in Central US, Network in EAST US. My subscription wouldn't allow me to create the server in the EAST US, so I had to create it in Central US. The private endpoint has to be in the same region as the Vnet, but the server it points to can be somewhere else. 
-* DNS built by hand. I chose not to use the endpoint wizard's DNS integration so that I could create the zone, A record and the Vnet links myself. The wizard links only the endpoint's own Vnet, which is not where the lookup runs in this design
-* Run Command for most tests. Run coomand goes through the Ubuntu-VM, so that I could test DNS and port 1433 without paying for Bastion. I reserved Bastion for the final SSH session. 
-* Blocked case Simulated. I proved the NSG blocks unauthorized traffic by changing the allow rule's source range. 
+* <b>SQL Server in Central US, Network in EAST US.</b> My subscription wouldn't allow me to create the server in the EAST US, so I had to create it in Central US. The private endpoint has to be in the same region as the Vnet, but the server it points to can be somewhere else. 
+* <b>DNS built by hand.</b> I chose not to use the endpoint wizard's DNS integration so that I could create the zone, A record and the Vnet links myself. The wizard links only the endpoint's own Vnet, which is not where the lookup runs in this design
+* <b>Run Command for most tests.</b> Run coomand goes through the Ubuntu-VM, so that I could test DNS and port 1433 without paying for Bastion. I reserved Bastion for the final SSH session. 
+* <b>Blocked case Simulated.</b> I proved the NSG blocks unauthorized traffic by changing the allow rule's source range. 
 
 ## 3. Security & Least Privilege Controls
 | Threat/Risk Vector | Control Implemented | Verification Method |
 | :--- | :--- | :--- |
-|Public Database Exposure| Public network access disabled on `portfolio-sqlserver`. Private Endpoint and Private DNS zone linked to the Web spoke | `nslookup` from the Ubuntu-VM resolves the FQDN to 10.2.0.4 |
-|Brute Force SSH/RDP| No public IP on the VM NIC: `nsg-web-spoke` allows SSH only from the Bastion subnet | NIC shows no public IP |
-|Lateral Movement| Subnet NSG on the Database subent allows only TCP 1433 from 10.2.0.0/24 and denies other inbound traffic. Private endpoint network policy enabled | `nc -zv -w 5 10.2.0.4 1433` - scan for a listening open port without sending data, and print a detailed status with a 5-second timeout to 10.2.0.4 over 1433 MSSQL/AzureSQL. Succeeded from the WebVM With the allow rule' ssource changed to 10.9.9.0/24, the connection timed out |
-|Accidental Public IP Misconfiguration| Azure Policy `deny_publis_ip-spokes` | Create a standalone Public IP in rg-spokes returned `RequestDisalloweByPolicy` error |
+|<b>Public Database Exposure</b>| Public network access disabled on `portfolio-sqlserver`. Private Endpoint and Private DNS zone linked to the Web spoke | `nslookup` from the Ubuntu-VM resolves the FQDN to 10.2.0.4 |
+|<b>Brute Force SSH/RDP</b>| No public IP on the VM NIC: `nsg-web-spoke` allows SSH only from the Bastion subnet | NIC shows no public IP |
+|<b>Lateral Movement</b>| Subnet NSG on the Database subent allows only TCP 1433 from 10.2.0.0/24 and denies other inbound traffic. Private endpoint network policy enabled | `nc -zv -w 5 10.2.0.4 1433` - scan for a listening open port without sending data, and print a detailed status with a 5-second timeout to 10.2.0.4 over 1433 MSSQL/AzureSQL. Succeeded from the WebVM With the allow rule' ssource changed to 10.9.9.0/24, the connection timed out |
+|<b>Accidental Public IP Misconfiguration</b>| Azure Policy `deny_publis_ip-spokes` | Create a standalone Public IP in rg-spokes returned `RequestDisalloweByPolicy` error |
 
 ## 4.Troubleshooting & Lessons Learned
 For each issue I note whether I hit it while building or reproduced it deliberately to practice diagnosis.
 
-Issue 1: Bastion deployment denied by policy [reproduced on purpose]
+<b>Issue 1: Bastion deployment denied by policy</b> [reproduced on purpose]
 * Ticket Summary: "Deploying the management hostt fails with a policy error. Nobody can administer the virtual machine."
 * Symptom: Validation failed when creating Bastio in rg-hub:
     ```
@@ -75,7 +76,7 @@ Issue 1: Bastion deployment denied by policy [reproduced on purpose]
 * Evidence: Policy scope before-and-after, the activity log entry, the error text, and the assignments list with no policy on rg-hub
 * Note: I created the first assignment six daays before I tested it, so I can't say how long enforcement takes to start. 
 
-Issue 2: Ubuntu-VM could not reach the SQL private endpoint [reproduced on purpose]
+<b>Issue 2: Ubuntu-VM could not reach the SQL private endpoint</b> [reproduced on purpose]
 
 * Ticket Summary: "The web server can't connect to the database, though both are running."
 * Symptom: The connection from the Ubuntu-VM to the endpoint timed out. With the Web-to-Database peering deleted, I received the error:
@@ -87,7 +88,7 @@ Issue 2: Ubuntu-VM could not reach the SQL private endpoint [reproduced on purpo
 * Lesson: A timeout (silent drop) points to routing or filtering. "Connection refused" would point at the service.
 * Evidence: Peering lists before and after, effective routes before and after, and the `nc` timeout and success.
 
-Issue 3: SQL name resolved to a public address [reproduced on purpose]
+<b>Issue 3: SQL name resolved to a public address</b> [reproduced on purpose]
 
 * Ticket Summary: "The app is trying to reach the database over the public internet instead of the private network."
 * Symptom: `nslookup` from the Ubuntu-VM followed the CNAME chain through `privatelink.database.windows.net` and `trafficmanager.net` and ended at 20.40.228.131, a public Microsoft address for Azure SQL, not my private endpoint. `nc` to 10.2.0.4 on 1433 succeeded in the same run, so the network path was fine.
@@ -99,12 +100,19 @@ Issue 3: SQL name resolved to a public address [reproduced on purpose]
 ## 5. FinOps: Cost & Cleanup Strategy 
 |Resource/Component|Billing Model & Established Rate|FinOps Guardrail Applied|
 |:---|:---|:---|
-|Subscription Budget| |Cost aleerts set at 50%, 80%, 90% and 100%, plus a 110% forecast alert. Set before and resource was created.|
-|Azure Bastiton (Basic)||Deployed for validation only and deleted with it's public IP.|
-|Linux VM (Standard_D2als_v6)||Diskless size chosen to cut cost|
-|Azure SQL Database||Overage billing disabled. Auto-pause at the free linit|
-|Private Endpoint||Deleted with the resource group after testing|
-|Private DNS Zone||Deleted with the resource group|
+|<b>Subscription Budget</b>| |Cost aleerts set at 50%, 80%, 90% and 100%, plus a 110% forecast alert. Set before and resource was created.|
+|<b>Azure Bastiton (Basic)</b>||Deployed for validation only and deleted with it's public IP.|
+|<b>Linux VM (Standard_D2als_v6)</b>||Diskless size chosen to cut cost|
+|<b>Azure SQL Database</b>||Overage billing disabled. Auto-pause at the free linit|
+|<b>Private Endpoint</b>||Deleted with the resource group after testing|
+|<b>Private DNS Zone</b>||Deleted with the resource group|
 
-Cost to date: 
-<br> Cleanup:
+<b>Cost to date:</b>
+<br> 
+<b>Cleanup:</b>
+
+## 6. Support Tooling
+* <b>Network Watcher Evidence</b>
+* <b>Run Commans:</b>
+* <b>Script:</b>
+* <b>Tickets:</b>
