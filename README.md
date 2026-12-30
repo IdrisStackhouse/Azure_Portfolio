@@ -13,3 +13,5 @@ The cloud market has matured. Employers are no longer impressed by tool lists or
 | 3 | Terraform-Provisioned Azure Network | Infrastructure as Code, Networking, Storage, Cost Management | Terraform, AI-Assisted Code Review, Private Storage, SAS Tokens, Drift Detection, budgets as code|
 | 4 | Zero-Trust Identity and Endpoint Management | Identity and Access, Endpoint Management, Windows Server | Entra ID, RBAC, Conditional Access, Intune Autopilot, Active Directory and DNS Troubleshooting|
 | 5 | Autoscaling Flash App with Azure AI | Compute, Monitoring, Security | App Service, Autoscale, Deployment Slots, Key Vault, Managed Identity, KQL, Alerting, Backup and Restore |
+
+
