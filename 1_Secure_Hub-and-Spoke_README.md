@@ -98,12 +98,18 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * <u>Evidence</u>: `nslookup` before and after, and the VNet links list showing both 'Completed.'
 
 <b>Issue 4: NSG deny rule had no effect on the private endpoint</b> [hit naturally while testing]
-* <u>Ticket summary</u>:
-* <u>Symptom</u>:
-* <u>Root cause</u>:
-* <u>Resolution</u>:
-* <u>Lesson learned</u>:
-* <u>Evidence</u>:
+* <u>Ticket summary</u>: "A network block I configured is not stopping unauthorized traffic."
+* <u>Symptom</u>: With the allow rule's source changed to 10.9.9.0/24 (so the Ubuntu-VM no longer matched) `nc -zv -w 5 10.2.0.4 1433` still succeeded
+* <u>Root cause</u>: The Private Endpoint Network Policy on Database_Spoke-Subnet was disabled, so NSG rules were not applied to the traffic to the endpoint. 
+* <u>Resolution</u>: Database_Spoke-Vnet
+* <u>Lesson learned</u>: Verify a control by trying to break it. A passing test only means something if a failing test was possible.
+* <u>Evidence</u>: Rules list with 10.9.9.0/24 the `nc` success before the fix, the subnet setting, the `nc` timeout after, and the restored rules and success/
+
+<b>Other things I ran into:</b>
+* The VM size I planned (B1s) was not available because of a CPU quota, so I used Standard_D2als_v6 instead.
+* The first VM deployment gave the NIC a public IP, which I disassociated. 
+* The Bastion wizard defaulted to Premium SKU and a new Vnet, so I changed it to Basic and Hub-Vnet before deploying
+* The policy wizard showed an expired access token error that looked like a configuration problem. Refreshing and signing in fixed it. 
 
 
 ## 5. FinOps: Cost & Cleanup Strategy 
