@@ -93,11 +93,11 @@ peer-web-to-database/peer-database-to-web
 
 ![`nsg-web-spoke` associated with `Web_Spoke-Subnet`](evidence/nsg_web_association.png)
 
-**5. `Web_Spoke-Vnet` subnets list showing `nsg-web-spoke` on `Web_Spoke-Subnet`**
+**4. `Web_Spoke-Vnet` subnets list showing `nsg-web-spoke` on `Web_Spoke-Subnet`**
 
 ![`Web_Spoke-Vnet` subnets list showing `nsg-web-spoke` on `Web_Spoke-Subnet`](evidence/nsg_web_vnet-security-group.png)
 
-**6. `sshd -T` on Ubuntu-VM (Run Command) reports `passwordauthentication no`**
+**5. `sshd -T` on Ubuntu-VM (Run Command) reports `passwordauthentication no`**
 
 ![`sshd -T` on Ubuntu-VM (Run Command) reports `passwordauthentication no`](evidence/t-ssh_passwordauth-disabled.png)
 
@@ -166,19 +166,19 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 ![Assignments list with the deny policy assigned to `rg-hub`](evidence/t1-deny_pubIP-before.png)
 
-**5. Creating Bastion fails validation: `InvalidTemplateDeployment`, a policy violation**
+**4. Creating Bastion fails validation: `InvalidTemplateDeployment`, a policy violation**
 
 ![Creating Bastion fails validation: `InvalidTemplateDeployment`, a policy violation](evidence/t1_failed_validation-2.png)
 
-**6. Activity log: `Validate Deployment` failed on 12/26 at 9:13:30 PM**
+**5. Activity log: `Validate Deployment` failed on 12/26 at 9:13:30 PM**
 
 ![Activity log: `Validate Deployment` failed on 12/26 at 9:13:30 PM](evidence/t1_failed_validation.png)
 
-**7. Error JSON: `RequestDisallowedByPolicy` on `Hub-Vnet-IPv4`, "Public IPs are not allowed in this resource group"**
+**6. Error JSON: `RequestDisallowedByPolicy` on `Hub-Vnet-IPv4`, "Public IPs are not allowed in this resource group"**
 
 ![Error JSON: `RequestDisallowedByPolicy` on `Hub-Vnet-IPv4`, "Public IPs are not allowed in this resource group"](evidence/t1_error_json.png)
 
-**8. Assignments list after removing the policy from `rg-hub`**
+**7. Assignments list after removing the policy from `rg-hub`**
 
 ![Assignments list after removing the policy from `rg-hub`](evidence/t1_scope_removed.png)
 
@@ -219,19 +219,19 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 ![Effective routes on `ubuntu-vm25` with no route to 10.2.0.0/24](evidence/t2_effective_routes_broken.png)
 
-**5. `nc -zv -w 5 10.2.0.4 1433` times out**
+**4. `nc -zv -w 5 10.2.0.4 1433` times out**
 
 ![`nc -zv -w 5 10.2.0.4 1433` times out](evidence/t2_broken_nc_timeout.png)
 
-**6. `Web_Spoke-Vnet` peerings after: `peer-web-to-hub` and `peer-web-to-database`**
+**5. `Web_Spoke-Vnet` peerings after: `peer-web-to-hub` and `peer-web-to-database`**
 
 ![`Web_Spoke-Vnet` peerings after: `peer-web-to-hub` and `peer-web-to-database`](evidence/t2-web_spoke_peerings_after.png)
 
-**7. `Database_Spoke-Vnet` peerings after the spoke-to-spoke peering was recreated**
+**6. `Database_Spoke-Vnet` peerings after the spoke-to-spoke peering was recreated**
 
 ![`Database_Spoke-Vnet` peerings after the spoke-to-spoke peering was recreated](evidence/t2-database_peerings_after.png)
 
-**8. Effective routes on `ubuntu-vm25` with 10.2.0.0/24 back, next hop VNet peering**
+**7. Effective routes on `ubuntu-vm25` with 10.2.0.0/24 back, next hop VNet peering**
 
 ![Effective routes on `ubuntu-vm25` with 10.2.0.0/24 back, next hop VNet peering](evidence/t2_effective_routes_restored.png)
 
@@ -265,7 +265,7 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 ![Virtual network links: `link-database-spoke` and `link-web-spoke`, both Completed](evidence/t3-fix_capture.png)
 
-**5. `nslookup` after the fix (caches flushed) returns 10.2.0.4**
+**4. `nslookup` after the fix (caches flushed) returns 10.2.0.4**
 
 ![`nslookup` after the fix (caches flushed) returns 10.2.0.4](evidence/t3-fixed.png)
 
@@ -294,19 +294,19 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 ![`nc` still succeeds even though the allow rule no longer matches](evidence/t4_before_nc-still-succeeds.png)
 
-**5. `Database_Spoke-Subnet`: private endpoint network policy is Disabled**
+**4. `Database_Spoke-Subnet`: private endpoint network policy is Disabled**
 
 ![`Database_Spoke-Subnet`: private endpoint network policy is Disabled](evidence/t4_before_policy-disabled.png)
 
-**6. Changing the private endpoint network policy to Network security groups**
+**5. Changing the private endpoint network policy to Network security groups**
 
 ![Changing the private endpoint network policy to Network security groups](evidence/t4_fix_policy-nsg.png)
 
-**7. Subnet saved with the new setting**
+**6. Subnet saved with the new setting**
 
 ![Subnet saved with the new setting](evidence/t4_fix_saved.png)
 
-**8. `nc` now times out**
+**7. `nc` now times out**
 
 ![`nc` now times out](evidence/t4_after_nc-blocked.png)
 
@@ -434,7 +434,7 @@ Delete `rg-hub` and `rg-spokes`, then confirm with `az group list` and a Cost Ma
 
 ![IP flow verify, inbound from 10.2.0.10 to port 22: denied by `deny-all-inbound` in `nsg-web-spoke`](evidence/support_ip-flow-verify_inbound-denied.png)
 
-**5. Marker line sent with Run Command, read back from the serial console log in Boot diagnostics**
+**4. Marker line sent with Run Command, read back from the serial console log in Boot diagnostics**
 
 ![Marker line sent with Run Command, read back from the serial console log in Boot diagnostics](evidence/boot_diagnostics_serial-log-marker.png)
 
