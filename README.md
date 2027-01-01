@@ -365,7 +365,7 @@ Rates below are **effective rates from Cost Management** (billed cost divided by
 
 ### Cleanup
 
-Delete `rg-hub` and `rg-spokes`, then confirm with `az group list` and a Cost Management check. **[pending]**
+Deleted `rg-hub` and `rg-spokes` on 1/1/2027. `az group list` now shows only `NetworkWatcherRG`, which Azure creates automatically ([screenshot](evidence/cleanup_az-group-list.png)). **[final Cost Management check pending]**
 
 **Evidence:**
 - [`finops_cost-by-meter.png`](evidence/finops_cost-by-meter.png)
@@ -376,9 +376,10 @@ Delete `rg-hub` and `rg-spokes`, then confirm with `az group list` and a Cost Ma
 - [`finops_vm_auto-shutdown.png`](evidence/finops_vm_auto-shutdown.png)
 - [`finops_bastion_deployments.png`](evidence/finops_bastion_deployments.png)
 - [`finops_public-ip_activity-log.png`](evidence/finops_public-ip_activity-log.png)
+- [`cleanup_az-group-list.png`](evidence/cleanup_az-group-list.png)
 
 <details>
-<summary>FinOps screenshots (8)</summary>
+<summary>FinOps screenshots (9)</summary>
 
 **1. Cost by service and meter: private endpoint $2.60, VM $2.06, disk $1.01, Bastion $0.30**
 
@@ -411,6 +412,10 @@ Delete `rg-hub` and `rg-spokes`, then confirm with `az group list` and a Cost Ma
 **8. `rg-hub` activity log: public IP created 12/18, deleted 12/20**
 
 ![`rg-hub` activity log: public IP created 12/18, deleted 12/20](evidence/finops_public-ip_activity-log.png)
+
+**9. Cleanup: `az group list` shows only `NetworkWatcherRG`**
+
+![Cleanup: az group list shows only NetworkWatcherRG](evidence/cleanup_az-group-list.png)
 
 </details>
 
