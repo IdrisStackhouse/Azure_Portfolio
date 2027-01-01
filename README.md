@@ -93,11 +93,11 @@ peer-web-to-database/peer-database-to-web
 
 ![`nsg-web-spoke` associated with `Web_Spoke-Subnet`](evidence/nsg_web_association.png)
 
-**4. `Web_Spoke-Vnet` subnets list showing `nsg-web-spoke` on `Web_Spoke-Subnet`**
+**5. `Web_Spoke-Vnet` subnets list showing `nsg-web-spoke` on `Web_Spoke-Subnet`**
 
 ![`Web_Spoke-Vnet` subnets list showing `nsg-web-spoke` on `Web_Spoke-Subnet`](evidence/nsg_web_vnet-security-group.png)
 
-**5. `sshd -T` on Ubuntu-VM (Run Command) reports `passwordauthentication no`**
+**6. `sshd -T` on Ubuntu-VM (Run Command) reports `passwordauthentication no`**
 
 ![`sshd -T` on Ubuntu-VM (Run Command) reports `passwordauthentication no`](evidence/t-ssh_passwordauth-disabled.png)
 
@@ -166,19 +166,19 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 ![Assignments list with the deny policy assigned to `rg-hub`](evidence/t1-deny_pubIP-before.png)
 
-**4. Creating Bastion fails validation: `InvalidTemplateDeployment`, a policy violation**
+**5. Creating Bastion fails validation: `InvalidTemplateDeployment`, a policy violation**
 
 ![Creating Bastion fails validation: `InvalidTemplateDeployment`, a policy violation](evidence/t1_failed_validation-2.png)
 
-**5. Activity log: `Validate Deployment` failed on 12/26 at 9:13:30 PM**
+**6. Activity log: `Validate Deployment` failed on 12/26 at 9:13:30 PM**
 
 ![Activity log: `Validate Deployment` failed on 12/26 at 9:13:30 PM](evidence/t1_failed_validation.png)
 
-**6. Error JSON: `RequestDisallowedByPolicy` on `Hub-Vnet-IPv4`, "Public IPs are not allowed in this resource group"**
+**7. Error JSON: `RequestDisallowedByPolicy` on `Hub-Vnet-IPv4`, "Public IPs are not allowed in this resource group"**
 
 ![Error JSON: `RequestDisallowedByPolicy` on `Hub-Vnet-IPv4`, "Public IPs are not allowed in this resource group"](evidence/t1_error_json.png)
 
-**7. Assignments list after removing the policy from `rg-hub`**
+**8. Assignments list after removing the policy from `rg-hub`**
 
 ![Assignments list after removing the policy from `rg-hub`](evidence/t1_scope_removed.png)
 
@@ -219,19 +219,19 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 ![Effective routes on `ubuntu-vm25` with no route to 10.2.0.0/24](evidence/t2_effective_routes_broken.png)
 
-**4. `nc -zv -w 5 10.2.0.4 1433` times out**
+**5. `nc -zv -w 5 10.2.0.4 1433` times out**
 
 ![`nc -zv -w 5 10.2.0.4 1433` times out](evidence/t2_broken_nc_timeout.png)
 
-**5. `Web_Spoke-Vnet` peerings after: `peer-web-to-hub` and `peer-web-to-database`**
+**6. `Web_Spoke-Vnet` peerings after: `peer-web-to-hub` and `peer-web-to-database`**
 
 ![`Web_Spoke-Vnet` peerings after: `peer-web-to-hub` and `peer-web-to-database`](evidence/t2-web_spoke_peerings_after.png)
 
-**6. `Database_Spoke-Vnet` peerings after the spoke-to-spoke peering was recreated**
+**7. `Database_Spoke-Vnet` peerings after the spoke-to-spoke peering was recreated**
 
 ![`Database_Spoke-Vnet` peerings after the spoke-to-spoke peering was recreated](evidence/t2-database_peerings_after.png)
 
-**7. Effective routes on `ubuntu-vm25` with 10.2.0.0/24 back, next hop VNet peering**
+**8. Effective routes on `ubuntu-vm25` with 10.2.0.0/24 back, next hop VNet peering**
 
 ![Effective routes on `ubuntu-vm25` with 10.2.0.0/24 back, next hop VNet peering](evidence/t2_effective_routes_restored.png)
 
@@ -265,7 +265,7 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 ![Virtual network links: `link-database-spoke` and `link-web-spoke`, both Completed](evidence/t3-fix_capture.png)
 
-**4. `nslookup` after the fix (caches flushed) returns 10.2.0.4**
+**5. `nslookup` after the fix (caches flushed) returns 10.2.0.4**
 
 ![`nslookup` after the fix (caches flushed) returns 10.2.0.4](evidence/t3-fixed.png)
 
@@ -294,19 +294,19 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 ![`nc` still succeeds even though the allow rule no longer matches](evidence/t4_before_nc-still-succeeds.png)
 
-**4. `Database_Spoke-Subnet`: private endpoint network policy is Disabled**
+**5. `Database_Spoke-Subnet`: private endpoint network policy is Disabled**
 
 ![`Database_Spoke-Subnet`: private endpoint network policy is Disabled](evidence/t4_before_policy-disabled.png)
 
-**5. Changing the private endpoint network policy to Network security groups**
+**6. Changing the private endpoint network policy to Network security groups**
 
 ![Changing the private endpoint network policy to Network security groups](evidence/t4_fix_policy-nsg.png)
 
-**6. Subnet saved with the new setting**
+**7. Subnet saved with the new setting**
 
 ![Subnet saved with the new setting](evidence/t4_fix_saved.png)
 
-**7. `nc` now times out**
+**8. `nc` now times out**
 
 ![`nc` now times out](evidence/t4_after_nc-blocked.png)
 
@@ -336,7 +336,7 @@ Rates below are **effective rates from Cost Management** (billed cost divided by
 
 | Resource / Component | Billing Model & Effective Rate | FinOps Guardrail Applied | Observed cost (12/31) |
 | :--- | :--- | :--- | :--- |
-| **Budget (`AZ-104`)** | $15.00 per month, set at the billing-account scope | Cost alerts at 50%, 80%, 90% and 100%, plus a 110% forecast alert, set before any resource was created. **[confirm thresholds in Budgets > alert conditions]** | $6.42 of $15.00 used |
+| **Budget (`AZ-104`)** | $15.00 per month, set at the billing-account scope | Cost alerts at 50%, 80%, 90% and 100%, plus a 110% forecast alert, set before any resource was created ([screenshot](evidence/finops_budget_alert-thresholds.png)). | $6.42 of $15.00 used |
 | **Private endpoint** | $0.010 per hour while it exists (about $7.30 per month if left running) | Deleted with the resource group after testing. It keeps billing until then, even when the VM is off. | $2.60 (259.9 hours) |
 | **Linux VM (Standard_D2als_v6)** | $0.080 per hour while running | Auto-shutdown enabled, 7:00 PM Eastern, with an email notice beforehand. Stopped between sessions. | $2.06 (25.6 hours) |
 | **Managed disk (Standard SSD, E4)** | $2.40 per month, billed even while the VM is stopped | Deleted with the resource group. | $1.01 disk + $0.02 operations |
@@ -370,13 +370,14 @@ Delete `rg-hub` and `rg-spokes`, then confirm with `az group list` and a Cost Ma
 - [`finops_cost-by-meter.png`](evidence/finops_cost-by-meter.png)
 - [`finops_cost-by-service_sql-free.png`](evidence/finops_cost-by-service_sql-free.png)
 - [`finops_cost-chart_budget.png`](evidence/finops_cost-chart_budget.png)
+- [`finops_budget_alert-thresholds.png`](evidence/finops_budget_alert-thresholds.png)
 - [`finops_cost-by-resource-group.png`](evidence/finops_cost-by-resource-group.png)
 - [`finops_vm_auto-shutdown.png`](evidence/finops_vm_auto-shutdown.png)
 - [`finops_bastion_deployments.png`](evidence/finops_bastion_deployments.png)
 - [`finops_public-ip_activity-log.png`](evidence/finops_public-ip_activity-log.png)
 
 <details>
-<summary>FinOps screenshots (7)</summary>
+<summary>FinOps screenshots (8)</summary>
 
 **1. Cost by service and meter: private endpoint $2.60, VM $2.06, disk $1.01, Bastion $0.30**
 
@@ -390,19 +391,23 @@ Delete `rg-hub` and `rg-spokes`, then confirm with `az group list` and a Cost Ma
 
 ![Accumulated cost against the $15 `AZ-104` budget](evidence/finops_cost-chart_budget.png)
 
-**4. Cost by resource group**
+**4. Budget `AZ-104` alert conditions: actual cost at 50%, 80%, 90% and 100%, forecast at 110%**
+
+![Budget AZ-104 alert conditions: actual cost at 50%, 80%, 90% and 100%, forecast at 110%](evidence/finops_budget_alert-thresholds.png)
+
+**5. Cost by resource group**
 
 ![Cost by resource group](evidence/finops_cost-by-resource-group.png)
 
-**5. Ubuntu-VM auto-shutdown: enabled, 7:00 PM Eastern**
+**6. Ubuntu-VM auto-shutdown: enabled, 7:00 PM Eastern**
 
 ![Ubuntu-VM auto-shutdown: enabled, 7:00 PM Eastern](evidence/finops_vm_auto-shutdown.png)
 
-**6. `rg-hub` deployments: Bastion deployed 12/18, 12/20 and 12/31, about 11 to 12 minutes each**
+**7. `rg-hub` deployments: Bastion deployed 12/18, 12/20 and 12/31, about 11 to 12 minutes each**
 
 ![`rg-hub` deployments: Bastion deployed 12/18, 12/20 and 12/31, about 11 to 12 minutes each](evidence/finops_bastion_deployments.png)
 
-**7. `rg-hub` activity log: public IP created 12/18, deleted 12/20**
+**8. `rg-hub` activity log: public IP created 12/18, deleted 12/20**
 
 ![`rg-hub` activity log: public IP created 12/18, deleted 12/20](evidence/finops_public-ip_activity-log.png)
 
@@ -429,7 +434,7 @@ Delete `rg-hub` and `rg-spokes`, then confirm with `az group list` and a Cost Ma
 
 ![IP flow verify, inbound from 10.2.0.10 to port 22: denied by `deny-all-inbound` in `nsg-web-spoke`](evidence/support_ip-flow-verify_inbound-denied.png)
 
-**4. Marker line sent with Run Command, read back from the serial console log in Boot diagnostics**
+**5. Marker line sent with Run Command, read back from the serial console log in Boot diagnostics**
 
 ![Marker line sent with Run Command, read back from the serial console log in Boot diagnostics](evidence/boot_diagnostics_serial-log-marker.png)
 
