@@ -64,58 +64,35 @@ peer-web-to-database/peer-database-to-web
 **Evidence for the controls above**
 
 <details>
-<summary>Public Database Exposure (3 screenshots)</summary>
+<summary>Security control evidence (7 screenshots)</summary>
 
-**1. `portfolio-sqlserver` networking: public network access disabled**
+#### Public Database Exposure
 
-![`portfolio-sqlserver` networking: public network access disabled](evidence/evidence_sql_public-access-disabled.png)
-
-**2. Private endpoint `is-portfolio-sqlserver`: connection status Approved (auto-approved)**
+**1. Private endpoint `is-portfolio-sqlserver`: connection status Approved (auto-approved)**
 
 ![Private endpoint `is-portfolio-sqlserver`: connection status Approved (auto-approved)](evidence/evidence_endpoint_approved.png)
 
-**3. `nslookup` from Ubuntu-VM returns 10.2.0.4 through the `privatelink` name**
+#### Brute Force SSH
 
-![`nslookup` from Ubuntu-VM returns 10.2.0.4 through the `privatelink` name](evidence/t3-fixed.png)
-
-</details>
-
-<details>
-<summary>Brute Force SSH/RDP (5 screenshots)</summary>
-
-**1. `ubuntu-vm25` NIC has no public IP (private IP 10.1.0.4)**
-
-![`ubuntu-vm25` NIC has no public IP (private IP 10.1.0.4)](evidence/nsg_vm_nic-association.png)
-
-**2. `nsg-web-spoke` inbound rules: SSH (22) allowed only from 10.0.0.0/26, everything else denied at 4096**
+**1. `nsg-web-spoke` inbound rules: SSH (22) allowed only from 10.0.0.0/26, everything else denied at 4096**
 
 ![`nsg-web-spoke` inbound rules: SSH (22) allowed only from 10.0.0.0/26, everything else denied at 4096](evidence/nsg_web_rules.png)
 
-**3. `nsg-web-spoke` associated with `Web_Spoke-Subnet`**
+**2. `nsg-web-spoke` associated with `Web_Spoke-Subnet`**
 
 ![`nsg-web-spoke` associated with `Web_Spoke-Subnet`](evidence/nsg_web_association.png)
 
-**4. `Web_Spoke-Vnet` subnets list showing `nsg-web-spoke` on `Web_Spoke-Subnet`**
+**3. `Web_Spoke-Vnet` subnets list showing `nsg-web-spoke` on `Web_Spoke-Subnet`**
 
 ![`Web_Spoke-Vnet` subnets list showing `nsg-web-spoke` on `Web_Spoke-Subnet`](evidence/nsg_web_vnet-security-group.png)
 
-**5. `sshd -T` on Ubuntu-VM (Run Command) reports `passwordauthentication no`**
-
-![`sshd -T` on Ubuntu-VM (Run Command) reports `passwordauthentication no`](evidence/t-ssh_passwordauth-disabled.png)
-
-</details>
-
-<details>
-<summary>Final SSH session through Bastion (1 screenshot)</summary>
+#### Final SSH session through Bastion
 
 **1. SSH through Bastion to Ubuntu-VM: `nslookup` returns 10.2.0.4 and `nc` on 1433 succeeds**
 
 ![SSH through Bastion to Ubuntu-VM: nslookup returns 10.2.0.4 and nc on 1433 succeeds](evidence/final_bastion-ssh-session.png)
 
-</details>
-
-<details>
-<summary>Lateral Movement (2 screenshots, test results are under Issue 4)</summary>
+#### Lateral Movement (test results are under Issue 4)
 
 **1. `nsg-database-spoke` inbound rules: TCP 1433 allowed only from 10.1.0.0/24, everything else denied at 4096**
 
@@ -124,15 +101,6 @@ peer-web-to-database/peer-database-to-web
 **2. `nsg-database-spoke` associated with `Database_Spoke-Subnet`**
 
 ![`nsg-database-spoke` associated with `Database_Spoke-Subnet`](evidence/nsg_database_association.png)
-
-</details>
-
-<details>
-<summary>Accidental Public IP Misconfiguration (1 screenshot)</summary>
-
-**1. Creating a standalone public IP in `rg-spokes` fails validation under `deny_public_ip-spokes`**
-
-![Creating a standalone public IP in `rg-spokes` fails validation under `deny_public_ip-spokes`](evidence/policy_spokes_public-ip-denied.png)
 
 </details>
 
