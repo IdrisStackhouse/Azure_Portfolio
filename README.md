@@ -48,7 +48,7 @@ peer-web-to-database/peer-database-to-web
 4. Azure Policy `deny_public_ip-spokes` denies `Microsoft.Network/publicIPAddresses` in `rg-spokes`. Bastion lives in rg-hub, where the policy does not apply. 
 
 ### Design Decisions
-* <b>SQL Server in Central US, Network in East US.</b> My subscription wouldn't allow me to create the server in the East US, so I had to create it in Central US. The private endpoint has to be in the same region as the VNet, but the server it points to can be somewhere else. 
+* <b>SQL Server in Central US, Network in East US.</b> My subscription wouldn't allow me to create the server in East US, so I had to create it in Central US. The private endpoint has to be in the same region as the VNet, but the server it points to can be somewhere else. 
 * <b>DNS built by hand.</b> I chose not to use the endpoint wizard's DNS integration so that I could create the zone, A record and the VNet links myself. The wizard links only the endpoint's own VNet, which is not where the lookup runs in this design.
 * <b>Run Command for most tests.</b> Run Command goes through the Ubuntu-VM, so that I could test DNS and port 1433 without paying for Bastion. I reserved Bastion for the final SSH session. 
 * <b>Blocked case simulated.</b> I proved the NSG blocks unauthorized traffic by changing the allow rule's source range. 
@@ -58,8 +58,8 @@ peer-web-to-database/peer-database-to-web
 | :--- | :--- | :--- |
 |<b>Public Database Exposure</b>| Public network access disabled on `portfolio-sqlserver`. Private Endpoint and Private DNS zone linked to the Web spoke | `nslookup` from the Ubuntu-VM resolves the FQDN to 10.2.0.4 ([screenshot](evidence/t3-fixed.png)). Public network access shows Disabled ([screenshot](evidence/evidence_sql_public-access-disabled.png)) |
 |<b>Brute Force SSH</b>| No public IP on the ubuntu-vm25 NIC: `nsg-web-spoke` allows SSH only from the Bastion subnet, and Ubuntu-VM accepts SSH key authentication only | ubuntu-vm25 NIC shows no public IP ([screenshot](evidence/nsg_vm_nic-association.png)). `sshd -T` on Ubuntu-VM shows `passwordauthentication no` ([screenshot](evidence/t-ssh_passwordauth-disabled.png)) |
-|<b>Lateral Movement</b>| nsg-database-spoke allows only TCP 1433 from 10.1.0.0/24 and denies other inbound traffic. Private endpoint network policy enabled | `nc -zv -w 5 10.2.0.4 1433` - <i>(-z)</i> scans for a listening open port without sending data, <i>(-v)</i> prints a detailed status, and <i>(-5)</i> with a 5-second timeout to 10.2.0.4 over 1433 MSSQL/AzureSQL. Succeeded from the Ubuntu-VM ([screenshot](evidence/t4_positive_nc-success.png)). With the allow rule's source changed to 10.9.9.0/24, the connection timed out ([screenshot](evidence/t4_after_nc-blocked.png)) |
-|<b>Accidental Public IP Misconfiguration</b>| Azure Policy `deny_public_ip-spokes` | Created a standalone Public IP in rg-spokes returned `RequestDisallowedByPolicy` error ([screenshot](evidence/policy_spokes_public-ip-denied.png)) |
+|<b>Lateral Movement</b>| nsg-database-spoke allows only TCP 1433 from 10.1.0.0/24 and denies other inbound traffic. Private endpoint network policy enabled | `nc -zv -w 5 10.2.0.4 1433` - <i>(-z)</i> scans for a listening open port without sending data, <i>(-v)</i> prints a detailed status, and <i>(-w 5)</i> with a 5-second timeout to 10.2.0.4 over 1433 MSSQL/AzureSQL. Succeeded from the Ubuntu-VM ([screenshot](evidence/t4_positive_nc-success.png)). With the allow rule's source changed to 10.9.9.0/24, the connection timed out ([screenshot](evidence/t4_after_nc-blocked.png)) |
+|<b>Accidental Public IP Misconfiguration</b>| Azure Policy `deny_public_ip-spokes` | Creating a standalone Public IP in rg-spokes returned `RequestDisallowedByPolicy` error ([screenshot](evidence/policy_spokes_public-ip-denied.png)) |
 
 **Evidence for the controls above**
 
@@ -426,7 +426,7 @@ Deleted `rg-hub` and `rg-spokes` on 1/1/2027. `az group list` now shows only `Ne
 </details>
 
 ## 6. Support Tooling
-* <b>Network Watcher Evidence</b> used Virtual Network Flow Logs for connection metadata.
+* <b>Network Watcher Evidence</b> used Next hop and IP flow verify to check routing and NSG decisions.
 * <b>Run Commands:</b> used throughout for `nslookup` and `nc`.
 * <b>Script:</b> `scripts/audit-network.ps1`.
 * <b>Tickets:</b> issues 1 to 4 filed as GitHub issues using the ticket template.
