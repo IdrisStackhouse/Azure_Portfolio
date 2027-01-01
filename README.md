@@ -149,7 +149,7 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * <u>Resolution</u>: Removed `deny_public_ip-hub` from `rg-hub`, and assigned `deny_public_ip-spokes` to `rg-spokes`.
 * <u>Lesson learned</u>: Policy scope is part of the design. An assignment applies to everything inside its scope, so assigning the deny policy to rg-hub meant Bastion's public IP inherited it and was denied. Assigning the policy/policy scope to rg-spokes, where the VM lived, fixed it.
 * <u>Evidence</u>: Policy scope before-and-after, the activity log entry, the error text, and the assignments list with no policy on rg-hub
-* <u>Note</u>: I created the first assignment six daays before I tested it, so I can't say how long enforcement takes to start. 
+* <u>Note</u>: I created the first assignment six days before I tested it, so I can't say how long enforcement takes to start. 
 
 <details>
 <summary>Screenshots for Issue 1 (9)</summary>
@@ -275,9 +275,9 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * <u>Ticket summary</u>: "A network block I configured is not stopping unauthorized traffic."
 * <u>Symptom</u>: With the allow rule's source changed to 10.9.9.0/24 (so the Ubuntu-VM no longer matched) `nc -zv -w 5 10.2.0.4 1433` still succeeded
 * <u>Root cause</u>: The Private Endpoint Network Policy on Database_Spoke-Subnet was disabled, so NSG rules were not applied to the traffic to the endpoint. 
-* <u>Resolution</u>: Database_Spoke-Vnet
+* <u>Resolution</u>: Database_Spoke-Subnet → Private endpoint network policy: Disabled → Network security groups. The same test then timed out. I restored the source to 10.1.0.0/24 and nc succeeded again.
 * <u>Lesson learned</u>: Verify a control by trying to break it. A passing test only means something if a failing test was possible.
-* <u>Evidence</u>: Rules list with 10.9.9.0/24 the `nc` success before the fix, the subnet setting, the `nc` timeout after, and the restored rules and success/
+* <u>Evidence</u>: Rules list with 10.9.9.0/24 the `nc` success before the fix, the subnet setting, the `nc` timeout after, and the restored rules and success
 
 <details>
 <summary>Screenshots for Issue 4 (10)</summary>
