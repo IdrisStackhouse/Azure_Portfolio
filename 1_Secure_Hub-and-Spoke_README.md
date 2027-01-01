@@ -111,20 +111,45 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * The Bastion wizard defaulted to Premium SKU and a new Vnet, so I changed it to Basic and Hub-Vnet before deploying
 * The policy wizard showed an expired access token error that looked like a configuration problem. Refreshing and signing in fixed it. 
 
+## 5. FinOps: Cost & Cleanup Strategy
 
-## 5. FinOps: Cost & Cleanup Strategy 
-|Resource/Component|Billing Model & Established Rate|FinOps Guardrail Applied|
-|:---|:---|:---|
-|<b>Subscription Budget</b>| |Cost alerts set at 50%, 80%, 90% and 100%, plus a 110% forecast alert. Set before any resource was created.|
-|<b>Azure Bastion (Basic)</b>||Deployed for validation only and deleted with its public IP.|
-|<b>Linux VM (Standard_D2als_v6)</b>||Diskless size chosen to cut cost|
-|<b>Azure SQL Database</b>||Overage billing disabled. Auto-pause at the free limit|
-|<b>Private Endpoint</b>||Deleted with the resource group after testing|
-|<b>Private DNS Zone</b>||Deleted with the resource group|
+| Resource / Component | Billing Model & Est. Rate | FinOps Guardrail Applied | Observed cost (12/31) |
+| :--- | :--- | :--- | :--- |
+| **Budget (`AZ-104`)** | $15.00 per month, set at the billing-account scope | Cost alerts at 50%, 80%, 90% and 100%, plus a 110% forecast alert, set before any resource was created. **[confirm thresholds in Budgets > alert conditions]** | $6.42 of $15.00 used |
+| **Private endpoint** | Hourly while it exists **[verify rate in the pricing calculator]** | Deleted with the resource group after testing. It keeps billing until then, even when the VM is off. | $2.60 |
+| **Linux VM (Standard_D2als_v6)** | Hourly while running **[verify rate]** | Auto-shutdown enabled, 7:00 PM Eastern, with an email notice beforehand. | $2.06 |
+| **Managed disk (Standard SSD, E4)** | Monthly, billed even while the VM is stopped **[verify rate]** | Deleted with the resource group. | $1.01 disk + $0.02 operations |
+| **Azure Bastion (Basic)** | Hourly while provisioned **[verify rate]** | Deployed for validation only and deleted right after. Deployed 12/18 (used), 12/20 (not needed) and 12/31 (final session). **[verify dates in the rg-hub Activity log]** | $0.30 |
+| **Bastion public IP (Standard, static)** | Hourly while the resource exists **[verify rate]** | Deleted together with Bastion. | $0.26 |
+| **Private DNS zone** | Monthly per zone, plus queries **[verify rate]** | Deleted with the resource group. | $0.17 |
+| **Azure SQL Database** | Free offer, $0 within limits | Overage billing disabled; auto-pauses at the free limit. | $0.00 (meters `1 vCore - Free` and `General Purpose Data Stored - Free`) |
+| **Peering and other data transfer** | Per GB | Kept small by testing with `nc` and `nslookup` only. | Under $0.01 each |
 
-<b>Cost to date:</b>
-<br> 
-<b>Cleanup:</b>
+**Cost to date:** **$6.42** for December as of 12/31 (forecast $6.47), against the $15.00 budget. Cost data lags by several hours, so the final figure will be slightly higher. **[update after cleanup]**
+
+| Resource group | Cost |
+| :--- | :--- |
+| `rg-spokes` | $5.89 |
+| `rg-hub` | $0.53 |
+
+### What the bill showed
+
+- **The private endpoint was the largest single cost** at $2.60, about 40% of the total and the bulk of the $2.86 Virtual Network line. It bills every hour until it is deleted, whether or not anything is using it.
+- **Stopping the VM does not stop the bill.** Auto-shutdown deallocates the VM, which ends its compute charge, but the disk and the private endpoint keep billing. Only deleting the resource groups ends those.
+- **A leftover public IP bills on its own.** The Bastion public IP cost about the same as the Bastion gateway itself ($0.26 vs $0.30), so deleting Bastion without its IP would not have stopped that charge. Both were deleted together.
+- **Bastion stayed cheap because each session was short.** It was deployed, used, and deleted the same day each time.
+- **SQL cost nothing.** The Cost Management meters show the free offer applied and nothing was billed.
+
+### Cleanup
+
+Delete `rg-hub` and `rg-spokes`, then confirm with `az group list` and a Cost Management check. **[pending]**
+
+**Evidence:**
+- `finops_cost-by-meter.png`
+- `finops_cost-by-service_sql-free.png`
+- `finops_cost-chart_budget.png`
+- `finops_cost-by-resource-group.png`
+- `finops_vm_auto-shutdown.png`
 
 ## 6. Support Tooling
 * <b>Network Watcher Evidence</b> 
