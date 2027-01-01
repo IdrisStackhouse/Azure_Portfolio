@@ -59,6 +59,81 @@ peer-web-to-database/peer-database-to-web
 |<b>Lateral Movement</b>| NSG-Database-Spoke allows only TCP 1433 from 10.1.0.0/24 and denies other inbound traffic. Private endpoint network policy enabled | `nc -zv -w 5 10.2.0.4 1433` - scan for a listening open port without sending data, and print a detailed status with a 5-second timeout to 10.2.0.4 over 1433 MSSQL/AzureSQL. Succeeded from the WebVM With the allow rule' source changed to 10.9.9.0/24, the connection timed out |
 |<b>Accidental Public IP Misconfiguration</b>| Azure Policy `deny_public_ip-spokes` | Create a standalone Public IP in rg-spokes returned `RequestDisallowedByPolicy` error |
 
+**Evidence for the controls above**
+
+<details>
+<summary>Public Database Exposure (3 screenshots)</summary>
+
+**1. `portfolio-sqlserver` networking: public network access disabled**
+
+![`portfolio-sqlserver` networking: public network access disabled](azure_p1_screenshots/evidence_sql_public-access-disabled.png)
+
+**2. Private endpoint `is-portfolio-sqlserver`: connection status Approved (auto-approved)**
+
+![Private endpoint `is-portfolio-sqlserver`: connection status Approved (auto-approved)](azure_p1_screenshots/evidence_endpoint_approved.png)
+
+**3. `nslookup` from Ubuntu-VM returns 10.2.0.4 through the `privatelink` name**
+
+![`nslookup` from Ubuntu-VM returns 10.2.0.4 through the `privatelink` name](azure_p1_screenshots/t3-fixed.png)
+
+</details>
+
+<details>
+<summary>Brute Force SSH/RDP (5 screenshots)</summary>
+
+**1. `ubuntu-vm25` NIC has no public IP (private IP 10.1.0.4)**
+
+![`ubuntu-vm25` NIC has no public IP (private IP 10.1.0.4)](azure_p1_screenshots/nsg_vm_nic-association.png)
+
+**2. `nsg-web-spoke` inbound rules: SSH (22) allowed only from 10.0.0.0/26, everything else denied at 4096**
+
+![`nsg-web-spoke` inbound rules: SSH (22) allowed only from 10.0.0.0/26, everything else denied at 4096](azure_p1_screenshots/nsg_web_rules.png)
+
+**3. `nsg-web-spoke` associated with `Web_Spoke-Subnet`**
+
+![`nsg-web-spoke` associated with `Web_Spoke-Subnet`](azure_p1_screenshots/nsg_web_association.png)
+
+**4. `Web_Spoke-Vnet` subnets list showing `nsg-web-spoke` on `Web_Spoke-Subnet`**
+
+![`Web_Spoke-Vnet` subnets list showing `nsg-web-spoke` on `Web_Spoke-Subnet`](azure_p1_screenshots/nsg_web_vnet-security-group.png)
+
+**5. `sshd -T` on Ubuntu-VM (Run Command) reports `passwordauthentication no`**
+
+![`sshd -T` on Ubuntu-VM (Run Command) reports `passwordauthentication no`](azure_p1_screenshots/t-ssh_passwordauth-disabled.png)
+
+</details>
+
+<details>
+<summary>Final SSH session through Bastion (1 screenshot)</summary>
+
+**1. SSH through Bastion to Ubuntu-VM: `nslookup` returns 10.2.0.4 and `nc` on 1433 succeeds**
+
+![SSH through Bastion to Ubuntu-VM: nslookup returns 10.2.0.4 and nc on 1433 succeeds](azure_p1_screenshots/final_bastion-ssh-session.png)
+
+</details>
+
+<details>
+<summary>Lateral Movement (2 screenshots, test results are under Issue 4)</summary>
+
+**1. `nsg-database-spoke` inbound rules: TCP 1433 allowed only from 10.1.0.0/24, everything else denied at 4096**
+
+![`nsg-database-spoke` inbound rules: TCP 1433 allowed only from 10.1.0.0/24, everything else denied at 4096](azure_p1_screenshots/nsg_database_rules.png)
+
+**2. `nsg-database-spoke` associated with `Database_Spoke-Subnet`**
+
+![`nsg-database-spoke` associated with `Database_Spoke-Subnet`](azure_p1_screenshots/nsg_database_association.png)
+
+</details>
+
+<details>
+<summary>Accidental Public IP Misconfiguration (1 screenshot)</summary>
+
+**1. Creating a standalone public IP in `rg-spokes` fails validation under `deny_public_ip-spokes`**
+
+![Creating a standalone public IP in `rg-spokes` fails validation under `deny_public_ip-spokes`](azure_p1_screenshots/policy_spokes_public-ip-denied.png)
+
+</details>
+
 ## 4.Troubleshooting & Lessons Learned
 For each issue I note whether I hit it while building or reproduced it deliberately to practice diagnosis.
 
@@ -76,6 +151,47 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * <u>Evidence</u>: Policy scope before-and-after, the activity log entry, the error text, and the assignments list with no policy on rg-hub
 * <u>Note</u>: I created the first assignment six daays before I tested it, so I can't say how long enforcement takes to start. 
 
+<details>
+<summary>Screenshots for Issue 1 (9)</summary>
+
+**1. `rg-hub` before the test: only `Hub-Vnet`, no Bastion**
+
+![`rg-hub` before the test: only `Hub-Vnet`, no Bastion](azure_p1_screenshots/t1_bastion_deleted_before.png)
+
+**2. Assigning the "Not allowed resource types" policy at the `rg-hub` scope**
+
+![Assigning the "Not allowed resource types" policy at the `rg-hub` scope](azure_p1_screenshots/t1_policy_scope-before.png)
+
+**3. Assignments list with the deny policy assigned to `rg-hub`**
+
+![Assignments list with the deny policy assigned to `rg-hub`](azure_p1_screenshots/t1-deny_pubIP-before.png)
+
+**4. Creating Bastion fails validation: `InvalidTemplateDeployment`, a policy violation**
+
+![Creating Bastion fails validation: `InvalidTemplateDeployment`, a policy violation](azure_p1_screenshots/t1_failed_validation-2.png)
+
+**5. Activity log: `Validate Deployment` failed on 12/26 at 9:13:30 PM**
+
+![Activity log: `Validate Deployment` failed on 12/26 at 9:13:30 PM](azure_p1_screenshots/t1_failed_validation.png)
+
+**6. Error JSON: `RequestDisallowedByPolicy` on `Hub-Vnet-IPv4`, "Public IPs are not allowed in this resource group"**
+
+![Error JSON: `RequestDisallowedByPolicy` on `Hub-Vnet-IPv4`, "Public IPs are not allowed in this resource group"](azure_p1_screenshots/t1_error_json.png)
+
+**7. Assignments list after removing the policy from `rg-hub`**
+
+![Assignments list after removing the policy from `rg-hub`](azure_p1_screenshots/t1_scope_removed.png)
+
+**8. `deny_public_ip-spokes` assigned to `rg-spokes`**
+
+![`deny_public_ip-spokes` assigned to `rg-spokes`](azure_p1_screenshots/t1_policy_scope-after.png)
+
+**9. Bastion deployment succeeded after the policy was moved**
+
+![Bastion deployment succeeded after the policy was moved](azure_p1_screenshots/t1_after_bastion-deployed.png)
+
+</details>
+
 <b>Issue 2: Ubuntu-VM could not reach the SQL private endpoint</b> [reproduced on purpose]
 
 * <u>Ticket Summary</u>: "The web server can't connect to the database, though both are running."
@@ -88,6 +204,43 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * <u>Lesson learned</u>: A timeout (silent drop) points to routing or filtering. "Connection refused" would point at the service.
 * <u>Evidence</u>: Peering lists before and after, effective routes before and after, and the `nc` timeout and success.
 
+<details>
+<summary>Screenshots for Issue 2 (8)</summary>
+
+**1. `Web_Spoke-Vnet` peerings before the spoke-to-spoke peering: only `peer-web-to-hub`**
+
+![`Web_Spoke-Vnet` peerings before the spoke-to-spoke peering: only `peer-web-to-hub`](azure_p1_screenshots/t2-web-to-hub_before.png)
+
+**2. `Database_Spoke-Vnet` peerings before the spoke-to-spoke peering**
+
+![`Database_Spoke-Vnet` peerings before the spoke-to-spoke peering](azure_p1_screenshots/t2-database-to-hub_before.png)
+
+**3. Effective routes on `ubuntu-vm25` with no route to 10.2.0.0/24**
+
+![Effective routes on `ubuntu-vm25` with no route to 10.2.0.0/24](azure_p1_screenshots/t2_effective_routes_broken.png)
+
+**4. `nc -zv -w 5 10.2.0.4 1433` times out**
+
+![`nc -zv -w 5 10.2.0.4 1433` times out](azure_p1_screenshots/t2_broken_nc_timeout.png)
+
+**5. `Web_Spoke-Vnet` peerings after: `peer-web-to-hub` and `peer-web-to-database`**
+
+![`Web_Spoke-Vnet` peerings after: `peer-web-to-hub` and `peer-web-to-database`](azure_p1_screenshots/t2-web_spoke_peerings_after.png)
+
+**6. `Database_Spoke-Vnet` peerings after the spoke-to-spoke peering was recreated**
+
+![`Database_Spoke-Vnet` peerings after the spoke-to-spoke peering was recreated](azure_p1_screenshots/t2-database_peerings_after.png)
+
+**7. Effective routes on `ubuntu-vm25` with 10.2.0.0/24 back, next hop VNet peering**
+
+![Effective routes on `ubuntu-vm25` with 10.2.0.0/24 back, next hop VNet peering](azure_p1_screenshots/t2_effective_routes_restored.png)
+
+**8. `nc -zv -w 5 10.2.0.4 1433` succeeds again**
+
+![`nc -zv -w 5 10.2.0.4 1433` succeeds again](azure_p1_screenshots/t2_restored_nc-success.png)
+
+</details>
+
 <b>Issue 3: SQL name resolved to a public address</b> [reproduced on purpose]
 
 * <u>Ticket Summary</u>: "The app is trying to reach the database over the public internet instead of the private network."
@@ -97,6 +250,27 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * <u>Lesson learned</u>: Routing worked and DNS didn't, so test each layer separately. DNS decides whether the private endpoint is actually used.
 * <u>Evidence</u>: `nslookup` before and after, and the VNet links list showing both 'Completed.'
 
+<details>
+<summary>Screenshots for Issue 3 (4)</summary>
+
+**1. Private DNS zone recordsets: `portfolio-sqlserver` A record**
+
+![Private DNS zone recordsets: `portfolio-sqlserver` A record](azure_p1_screenshots/t3_dns_a-record.png)
+
+**2. `nslookup` before the fix ends at the public address 20.40.228.131**
+
+![`nslookup` before the fix ends at the public address 20.40.228.131](azure_p1_screenshots/t3_nslookup_before.png)
+
+**3. Virtual network links: `link-database-spoke` and `link-web-spoke`, both Completed**
+
+![Virtual network links: `link-database-spoke` and `link-web-spoke`, both Completed](azure_p1_screenshots/t3-fix_capture.png)
+
+**4. `nslookup` after the fix (caches flushed) returns 10.2.0.4**
+
+![`nslookup` after the fix (caches flushed) returns 10.2.0.4](azure_p1_screenshots/t3-fixed.png)
+
+</details>
+
 <b>Issue 4: NSG deny rule had no effect on the private endpoint</b> [hit naturally while testing]
 * <u>Ticket summary</u>: "A network block I configured is not stopping unauthorized traffic."
 * <u>Symptom</u>: With the allow rule's source changed to 10.9.9.0/24 (so the Ubuntu-VM no longer matched) `nc -zv -w 5 10.2.0.4 1433` still succeeded
@@ -104,6 +278,51 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * <u>Resolution</u>: Database_Spoke-Vnet
 * <u>Lesson learned</u>: Verify a control by trying to break it. A passing test only means something if a failing test was possible.
 * <u>Evidence</u>: Rules list with 10.9.9.0/24 the `nc` success before the fix, the subnet setting, the `nc` timeout after, and the restored rules and success/
+
+<details>
+<summary>Screenshots for Issue 4 (10)</summary>
+
+**1. Baseline: `nc` from Ubuntu-VM to 10.2.0.4:1433 succeeds**
+
+![Baseline: `nc` from Ubuntu-VM to 10.2.0.4:1433 succeeds](azure_p1_screenshots/t4_positive_nc-success.png)
+
+**2. `nsg-database-spoke` allow rule with its source changed to 10.9.9.0/24**
+
+![`nsg-database-spoke` allow rule with its source changed to 10.9.9.0/24](azure_p1_screenshots/t4_before_rules-10-9-9-0.png)
+
+**3. `nc` still succeeds even though the allow rule no longer matches**
+
+![`nc` still succeeds even though the allow rule no longer matches](azure_p1_screenshots/t4_before_nc-still-succeeds.png)
+
+**4. `Database_Spoke-Subnet`: private endpoint network policy is Disabled**
+
+![`Database_Spoke-Subnet`: private endpoint network policy is Disabled](azure_p1_screenshots/t4_before_policy-disabled.png)
+
+**5. Changing the private endpoint network policy to Network security groups**
+
+![Changing the private endpoint network policy to Network security groups](azure_p1_screenshots/t4_fix_policy-nsg.png)
+
+**6. Subnet saved with the new setting**
+
+![Subnet saved with the new setting](azure_p1_screenshots/t4_fix_saved.png)
+
+**7. `nc` now times out**
+
+![`nc` now times out](azure_p1_screenshots/t4_after_nc-blocked.png)
+
+**8. Allow rule restored to 10.1.0.0/24**
+
+![Allow rule restored to 10.1.0.0/24](azure_p1_screenshots/t4_restored_rules.png)
+
+**9. Private endpoint network policy left at Network security groups**
+
+![Private endpoint network policy left at Network security groups](azure_p1_screenshots/t4_restored_policy-enabled.png)
+
+**10. `nc` succeeds again with the restored rule**
+
+![`nc` succeeds again with the restored rule](azure_p1_screenshots/t4_restored_nc-success.png)
+
+</details>
 
 <b>Other things I ran into:</b>
 * The VM size I planned (B1s) was not available because of a CPU quota, so I used Standard_D2als_v6 instead.
@@ -148,14 +367,79 @@ Rates below are **effective rates from Cost Management** (billed cost divided by
 Delete `rg-hub` and `rg-spokes`, then confirm with `az group list` and a Cost Management check. **[pending]**
 
 **Evidence:**
-- `finops_cost-by-meter.png`
-- `finops_cost-by-service_sql-free.png`
-- `finops_cost-chart_budget.png`
-- `finops_cost-by-resource-group.png`
-- `finops_vm_auto-shutdown.png`
+- [`finops_cost-by-meter.png`](azure_p1_screenshots/finops_cost-by-meter.png)
+- [`finops_cost-by-service_sql-free.png`](azure_p1_screenshots/finops_cost-by-service_sql-free.png)
+- [`finops_cost-chart_budget.png`](azure_p1_screenshots/finops_cost-chart_budget.png)
+- [`finops_cost-by-resource-group.png`](azure_p1_screenshots/finops_cost-by-resource-group.png)
+- [`finops_vm_auto-shutdown.png`](azure_p1_screenshots/finops_vm_auto-shutdown.png)
+- [`finops_bastion_deployments.png`](azure_p1_screenshots/finops_bastion_deployments.png)
+- [`finops_public-ip_activity-log.png`](azure_p1_screenshots/finops_public-ip_activity-log.png)
+
+<details>
+<summary>FinOps screenshots (7)</summary>
+
+**1. Cost by service and meter: private endpoint $2.60, VM $2.06, disk $1.01, Bastion $0.30**
+
+![Cost by service and meter: private endpoint $2.60, VM $2.06, disk $1.01, Bastion $0.30](azure_p1_screenshots/finops_cost-by-meter.png)
+
+**2. Cost by service: SQL Database $0.00 on the free meters**
+
+![Cost by service: SQL Database $0.00 on the free meters](azure_p1_screenshots/finops_cost-by-service_sql-free.png)
+
+**3. Accumulated cost against the $15 `AZ-104` budget**
+
+![Accumulated cost against the $15 `AZ-104` budget](azure_p1_screenshots/finops_cost-chart_budget.png)
+
+**4. Cost by resource group**
+
+![Cost by resource group](azure_p1_screenshots/finops_cost-by-resource-group.png)
+
+**5. Ubuntu-VM auto-shutdown: enabled, 7:00 PM Eastern**
+
+![Ubuntu-VM auto-shutdown: enabled, 7:00 PM Eastern](azure_p1_screenshots/finops_vm_auto-shutdown.png)
+
+**6. `rg-hub` deployments: Bastion deployed 12/18, 12/20 and 12/31, about 11 to 12 minutes each**
+
+![`rg-hub` deployments: Bastion deployed 12/18, 12/20 and 12/31, about 11 to 12 minutes each](azure_p1_screenshots/finops_bastion_deployments.png)
+
+**7. `rg-hub` activity log: public IP created 12/18, deleted 12/20**
+
+![`rg-hub` activity log: public IP created 12/18, deleted 12/20](azure_p1_screenshots/finops_public-ip_activity-log.png)
+
+</details>
 
 ## 6. Support Tooling
 * <b>Network Watcher Evidence</b> 
 * <b>Run Commands:</b> used throughout for `nslookup` and `nc`
 * <b>Script:</b> `scripts/audit-network.ps1`
 * <b>Tickets:</b> issues 1 to 4 filed as GitHub issues using the ticket template
+
+<details>
+<summary>Network Watcher and boot diagnostics (4 screenshots)</summary>
+
+**1. Next hop from 10.1.0.4 to 10.2.0.4: `PrivateEndpoint`**
+
+![Next hop from 10.1.0.4 to 10.2.0.4: `PrivateEndpoint`](azure_p1_screenshots/support_next-hop_private-endpoint.png)
+
+**2. IP flow verify, outbound to 10.2.0.4:1433: allowed by `AllowVnetOutBound`**
+
+![IP flow verify, outbound to 10.2.0.4:1433: allowed by `AllowVnetOutBound`](azure_p1_screenshots/support_ip-flow-verify_outbound-allowed.png)
+
+**3. IP flow verify, inbound from 10.2.0.10 to port 22: denied by `deny-all-inbound` in `nsg-web-spoke`**
+
+![IP flow verify, inbound from 10.2.0.10 to port 22: denied by `deny-all-inbound` in `nsg-web-spoke`](azure_p1_screenshots/support_ip-flow-verify_inbound-denied.png)
+
+**4. Marker line sent with Run Command, read back from the serial console log in Boot diagnostics**
+
+![Marker line sent with Run Command, read back from the serial console log in Boot diagnostics](azure_p1_screenshots/boot_diagnostics_serial-log-marker.png)
+
+</details>
+
+<details>
+<summary>audit-network.ps1 output (1 screenshot)</summary>
+
+**1. `audit-network.ps1` output: no public IPs, no broad inbound NSG rules, no untagged resources**
+
+![audit-network.ps1 output: no public IPs, no broad inbound NSG rules, no untagged resources](azure_p1_screenshots/network_audit_script.png)
+
+</details>
