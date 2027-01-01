@@ -42,13 +42,13 @@ peer-hub-to-database/peer-database-to-hub<br>
 peer-web-to-database/peer-database-to-web
 
 ### Traffic Flow
-1. An admin connects to the VM through Bastion over the Hub-to_Web peering. The `nsg-web-spoke` allows only TCP 22 from the Bastion Subnet (10.0.0.0/26)
+1. An admin connects to the VM through Bastion over the Hub-to-Web peering. The `nsg-web-spoke` allows only TCP 22 from the Bastion Subnet (10.0.0.0/26)
 2. The VM resolves `portfolio-sqlserver.database.windows.net` through a CNAME, and the Private DNS zone returns the private endpoint's IP of 10.2.0.4.
 3. The VM reaches the endpoint on TCP 1433 over the Web-to-Database peering. The `nsg-database-spoke` only allows 10.2.0.0/24 on port 1433 and denies everything else inbound. Database-Spoke-Subnet's private endpoint network policy is set to Network Security Groups. 
 4. Azure Policy `deny_public_ip-spokes` denies `Microsoft.Network/publicIPAdresses` in `rg-spokes`. Bastion lives in rg-hub, where the policy does not apply. 
 
 ### Design Decisions
-* <b>SQL Server in Central US, Network in EAST US.</b> My subscription wouldn't allow me to create the server in the EAST US, so I had to create it in Central US. The private endpoint has to be in the same region as the Vnet, but the server it points to can be somewhere else. 
+* <b>SQL Server in Central US, Network in EAST-US.</b> My subscription wouldn't allow me to create the server in the EAST US, so I had to create it in Central US. The private endpoint has to be in the same region as the Vnet, but the server it points to can be somewhere else. 
 * <b>DNS built by hand.</b> I chose not to use the endpoint wizard's DNS integration so that I could create the zone, A record and the Vnet links myself. The wizard links only the endpoint's own Vnet, which is not where the lookup runs in this design
 * <b>Run Command for most tests.</b> Run command goes through the Ubuntu-VM, so that I could test DNS and port 1433 without paying for Bastion. I reserved Bastion for the final SSH session. 
 * <b>Blocked case Simulated.</b> I proved the NSG blocks unauthorized traffic by changing the allow rule's source range. 
@@ -136,7 +136,7 @@ peer-web-to-database/peer-database-to-web
 
 </details>
 
-## 4.Troubleshooting & Lessons Learned
+## 4. Troubleshooting & Lessons Learned
 For each issue I note whether I hit it while building or reproduced it deliberately to practice diagnosis.
 
 <b>Issue 1: Bastion deployment denied by policy</b> [reproduced on purpose]
@@ -144,7 +144,7 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * <u>Ticket Summary</u>: "Deploying the management host fails with a policy error. Nobody can administer the virtual machine."
 * <u>Symptom</u>: Validation failed when creating Bastion in rg-hub:
     ```
-    "code": "RequestDissallowedByPolicy",
+    "code": "Dissallowed",
     "target:: "Hub-Vnet-IPv4",
     "message": "Resource 'Hub-Vnet-IPv4' was dissallowed by policy. Reasons: 'Public IPs are not allowed in this resource group.'"
     ```
