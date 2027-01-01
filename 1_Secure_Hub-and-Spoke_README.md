@@ -55,7 +55,7 @@ peer-web-to-database/peer-database-to-web
 | Threat/Risk Vector | Control Implemented | Verification Method |
 | :--- | :--- | :--- |
 |<b>Public Database Exposure</b>| Public network access disabled on `portfolio-sqlserver`. Private Endpoint and Private DNS zone linked to the Web spoke | `nslookup` from the Ubuntu-VM resolves the FQDN to 10.2.0.4 |
-|<b>Brute Force SSH/RDP</b>| No public IP on the VM NIC: `nsg-web-spoke` allows SSH only from the Bastion subnet | NIC shows no public IP |
+|<b>Brute Force SSH/RDP</b>| No public IP on the ubuntu-vm25 NIC: `nsg-web-spoke` allows SSH only from the Bastion subnet, and Ubuntu-VM acceots SSH key authentication only | ubuntu-vm25 NIC shows no public IP. `sshd -T` on Ubuntu-VM shows `passwordauthentication no` |
 |<b>Lateral Movement</b>| NSG-Database-Spoke allows only TCP 1433 from 10.1.0.0/24 and denies other inbound traffic. Private endpoint network policy enabled | `nc -zv -w 5 10.2.0.4 1433` - scan for a listening open port without sending data, and print a detailed status with a 5-second timeout to 10.2.0.4 over 1433 MSSQL/AzureSQL. Succeeded from the WebVM With the allow rule' source changed to 10.9.9.0/24, the connection timed out |
 |<b>Accidental Public IP Misconfiguration</b>| Azure Policy `deny_public_ip-spokes` | Create a standalone Public IP in rg-spokes returned `RequestDisallowedByPolicy` error |
 
