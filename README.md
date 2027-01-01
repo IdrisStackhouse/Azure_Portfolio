@@ -373,17 +373,6 @@ Rates below are **effective rates from Cost Management** (billed cost divided by
 
 Deleted `rg-hub` and `rg-spokes` on 1/1/2027. `az group list` now shows only `NetworkWatcherRG`, which Azure creates automatically ([screenshot](evidence/cleanup_az-group-list.png)). **[final Cost Management check pending]**
 
-**Evidence:**
-- [`finops_cost-by-meter.png`](evidence/finops_cost-by-meter.png)
-- [`finops_cost-by-service_sql-free.png`](evidence/finops_cost-by-service_sql-free.png)
-- [`finops_cost-chart_budget.png`](evidence/finops_cost-chart_budget.png)
-- [`finops_budget_alert-thresholds.png`](evidence/finops_budget_alert-thresholds.png)
-- [`finops_cost-by-resource-group.png`](evidence/finops_cost-by-resource-group.png)
-- [`finops_vm_auto-shutdown.png`](evidence/finops_vm_auto-shutdown.png)
-- [`finops_bastion_deployments.png`](evidence/finops_bastion_deployments.png)
-- [`finops_public-ip_activity-log.png`](evidence/finops_public-ip_activity-log.png)
-- [`cleanup_az-group-list.png`](evidence/cleanup_az-group-list.png)
-
 <details>
 <summary>FinOps screenshots (9)</summary>
 
