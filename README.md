@@ -24,6 +24,8 @@ Publicly exposed databases and VMs with public IPs are two of the most common cl
 
 ## 2. Architecture Diagram
 
+![Architecture diagram: Hub-Vnet peered to Web_Spoke-Vnet and Database_Spoke-Vnet, with Azure Bastion, NSGs, a private endpoint to Azure SQL and a Private DNS zone](./docs/architecture-diagram.png)
+
 | Resource Group| Virtual Network | Address Space | Purpose |
 | :--- | :--- | :--- | :--- |
 | rg-hub | Hub-Vnet | 10.0.0.0/24 & 10.0.0.0/26 (AzureBastionSubnet)| Hosts Azure Bastion |
@@ -138,6 +140,7 @@ peer-web-to-database/peer-database-to-web
 For each issue I note whether I hit it while building or reproduced it deliberately to practice diagnosis.
 
 <b>Issue 1: Bastion deployment denied by policy</b> [reproduced on purpose]
+* <u>Ticket</u>: [GitHub Issue #1](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues/1)
 * <u>Ticket Summary</u>: "Deploying the management host fails with a policy error. Nobody can administer the virtual machine."
 * <u>Symptom</u>: Validation failed when creating Bastion in rg-hub:
     ```
@@ -194,6 +197,7 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 <b>Issue 2: Ubuntu-VM could not reach the SQL private endpoint</b> [reproduced on purpose]
 
+* <u>Ticket</u>: [GitHub Issue #2](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues/2)
 * <u>Ticket Summary</u>: "The web server can't connect to the database, though both are running."
 * <u>Symptom</u>: The connection from the Ubuntu-VM to the endpoint timed out. With the Web-to-Database peering deleted, I received the error:
     ```
@@ -243,6 +247,7 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 <b>Issue 3: SQL name resolved to a public address</b> [reproduced on purpose]
 
+* <u>Ticket</u>: [GitHub Issue #3](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues/3)
 * <u>Ticket Summary</u>: "The app is trying to reach the database over the public internet instead of the private network."
 * <u>Symptom</u>: `nslookup` from the Ubuntu-VM followed the CNAME chain through `privatelink.database.windows.net` and `trafficmanager.net` and ended at 20.40.228.131, a public Microsoft address for Azure SQL, not my private endpoint. `nc` to 10.2.0.4 on 1433 succeeded in the same run, so the network path was fine.
 * <u>Root Cause</u>: The Private DNS zone was linked *only* to `Database_Spoke-Vnet`, but the lookup runs from `Web_Spoke-Vnet`. Without a link, the Web spoke couldn't see the zone's A record, so the lookup fell through to public DNS and returned the Microsoft public address instead of 10.2.0.4.
@@ -272,6 +277,7 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 </details>
 
 <b>Issue 4: NSG deny rule had no effect on the private endpoint</b> [hit naturally while testing]
+* <u>Ticket</u>: [GitHub Issue #4](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues/4)
 * <u>Ticket summary</u>: "A network block I configured is not stopping unauthorized traffic."
 * <u>Symptom</u>: With the allow rule's source changed to 10.9.9.0/24 (so the Ubuntu-VM no longer matched) `nc -zv -w 5 10.2.0.4 1433` still succeeded
 * <u>Root cause</u>: The Private Endpoint Network Policy on Database_Spoke-Subnet was disabled, so NSG rules were not applied to the traffic to the endpoint. 
