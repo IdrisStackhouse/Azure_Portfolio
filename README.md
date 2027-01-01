@@ -45,7 +45,7 @@ peer-web-to-database/peer-database-to-web
 1. An admin connects to the VM through Bastion over the Hub-to-Web peering. The `nsg-web-spoke` allows only TCP 22 from the Bastion Subnet (10.0.0.0/26)
 2. The VM resolves `portfolio-sqlserver.database.windows.net` through a CNAME, and the Private DNS zone returns the private endpoint's IP of 10.2.0.4.
 3. The VM reaches the endpoint on TCP 1433 over the Web-to-Database peering. The `nsg-database-spoke` only allows 10.2.0.0/24 on port 1433 and denies everything else inbound. Database-Spoke-Subnet's private endpoint network policy is set to Network Security Groups. 
-4. Azure Policy `deny_public_ip-spokes` denies `Microsoft.Network/publicIPAdresses` in `rg-spokes`. Bastion lives in rg-hub, where the policy does not apply. 
+4. Azure Policy `deny_public_ip-spokes` denies `Microsoft.Network/publicIPAddresses` in `rg-spokes`. Bastion lives in rg-hub, where the policy does not apply. 
 
 ### Design Decisions
 * <b>SQL Server in Central US, Network in EAST-US.</b> My subscription wouldn't allow me to create the server in the EAST US, so I had to create it in Central US. The private endpoint has to be in the same region as the Vnet, but the server it points to can be somewhere else. 
@@ -283,7 +283,7 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * <u>Root cause</u>: The Private Endpoint Network Policy on Database_Spoke-Subnet was disabled, so NSG rules were not applied to the traffic to the endpoint. 
 * <u>Resolution</u>: Database_Spoke-Subnet → Private endpoint network policy: Disabled → Network security groups. The same test then timed out. I restored the source to 10.1.0.0/24 and nc succeeded again.
 * <u>Lesson learned</u>: Verify a control by trying to break it. A passing test only means something if a failing test was possible.
-* <u>Evidence</u>: Rules list with 10.9.9.0/24 the `nc` success before the fix, the subnet setting, the `nc` timeout after, and the restored rules and success
+* <u>Evidence</u>: Rules list with 10.9.9.0/24, the `nc` success before the fix, the subnet setting, the `nc` timeout after, and the restored rules and success
 
 <details>
 <summary>Screenshots for Issue 4 (10)</summary>
