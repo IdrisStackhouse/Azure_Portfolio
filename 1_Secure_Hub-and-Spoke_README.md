@@ -54,10 +54,10 @@ peer-web-to-database/peer-database-to-web
 ## 3. Security & Least Privilege Controls
 | Threat/Risk Vector | Control Implemented | Verification Method |
 | :--- | :--- | :--- |
-|<b>Public Database Exposure</b>| Public network access disabled on `portfolio-sqlserver`. Private Endpoint and Private DNS zone linked to the Web spoke | `nslookup` from the Ubuntu-VM resolves the FQDN to 10.2.0.4 |
-|<b>Brute Force SSH/RDP</b>| No public IP on the ubuntu-vm25 NIC: `nsg-web-spoke` allows SSH only from the Bastion subnet, and Ubuntu-VM acceots SSH key authentication only | ubuntu-vm25 NIC shows no public IP. `sshd -T` on Ubuntu-VM shows `passwordauthentication no` |
-|<b>Lateral Movement</b>| NSG-Database-Spoke allows only TCP 1433 from 10.1.0.0/24 and denies other inbound traffic. Private endpoint network policy enabled | `nc -zv -w 5 10.2.0.4 1433` - scan for a listening open port without sending data, and print a detailed status with a 5-second timeout to 10.2.0.4 over 1433 MSSQL/AzureSQL. Succeeded from the WebVM With the allow rule' source changed to 10.9.9.0/24, the connection timed out |
-|<b>Accidental Public IP Misconfiguration</b>| Azure Policy `deny_public_ip-spokes` | Create a standalone Public IP in rg-spokes returned `RequestDisallowedByPolicy` error |
+|<b>Public Database Exposure</b>| Public network access disabled on `portfolio-sqlserver`. Private Endpoint and Private DNS zone linked to the Web spoke | `nslookup` from the Ubuntu-VM resolves the FQDN to 10.2.0.4 ([screenshot](azure_p1_screenshots/t3-fixed.png)). Public network access shows Disabled ([screenshot](azure_p1_screenshots/evidence_sql_public-access-disabled.png)) |
+|<b>Brute Force SSH/RDP</b>| No public IP on the ubuntu-vm25 NIC: `nsg-web-spoke` allows SSH only from the Bastion subnet, and Ubuntu-VM accepts SSH key authentication only | ubuntu-vm25 NIC shows no public IP ([screenshot](azure_p1_screenshots/nsg_vm_nic-association.png)). `sshd -T` on Ubuntu-VM shows `passwordauthentication no` ([screenshot](azure_p1_screenshots/t-ssh_passwordauth-disabled.png)) |
+|<b>Lateral Movement</b>| NSG-Database-Spoke allows only TCP 1433 from 10.1.0.0/24 and denies other inbound traffic. Private endpoint network policy enabled | `nc -zv -w 5 10.2.0.4 1433` - scan for a listening open port without sending data, and print a detailed status with a 5-second timeout to 10.2.0.4 over 1433 MSSQL/AzureSQL. Succeeded from the Ubuntu-VM ([screenshot](azure_p1_screenshots/t4_positive_nc-success.png)) With the allow rule's source changed to 10.9.9.0/24, the connection timed out ([screenshot](azure_p1_screenshots/t4_after_nc-blocked.png)) |
+|<b>Accidental Public IP Misconfiguration</b>| Azure Policy `deny_public_ip-spokes` | Create a standalone Public IP in rg-spokes returned `RequestDisallowedByPolicy` error ([screenshot](azure_p1_screenshots/policy_spokes_public-ip-denied.png)) |
 
 **Evidence for the controls above**
 
