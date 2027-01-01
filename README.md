@@ -42,14 +42,14 @@ peer-hub-to-database/peer-database-to-hub<br>
 peer-web-to-database/peer-database-to-web
 
 ### Traffic Flow
-1. An admin connects to the VM through Bastion over the Hub-to-Web peering. The `nsg-web-spoke` allows only TCP 22 from the AzureBastionSubnet (10.0.0.0/26)
+1. An admin connects to the VM through Bastion over the Hub-to-Web peering. The `nsg-web-spoke` allows only TCP 22 from the AzureBastionSubnet (10.0.0.0/26).
 2. The VM resolves `portfolio-sqlserver.database.windows.net` through a CNAME, and the Private DNS zone returns the private endpoint's IP of 10.2.0.4.
 3. The VM reaches the endpoint on TCP 1433 over the Web-to-Database peering. The `nsg-database-spoke` only allows 10.1.0.0/24 (Web_Spoke-Subnet) on port 1433 and denies everything else inbound. Database_Spoke-Subnet's private endpoint network policy is set to Network Security Groups. 
 4. Azure Policy `deny_public_ip-spokes` denies `Microsoft.Network/publicIPAddresses` in `rg-spokes`. Bastion lives in rg-hub, where the policy does not apply. 
 
 ### Design Decisions
 * <b>SQL Server in Central US, Network in East US.</b> My subscription wouldn't allow me to create the server in the East US, so I had to create it in Central US. The private endpoint has to be in the same region as the VNet, but the server it points to can be somewhere else. 
-* <b>DNS built by hand.</b> I chose not to use the endpoint wizard's DNS integration so that I could create the zone, A record and the VNet links myself. The wizard links only the endpoint's own VNet, which is not where the lookup runs in this design
+* <b>DNS built by hand.</b> I chose not to use the endpoint wizard's DNS integration so that I could create the zone, A record and the VNet links myself. The wizard links only the endpoint's own VNet, which is not where the lookup runs in this design.
 * <b>Run Command for most tests.</b> Run Command goes through the Ubuntu-VM, so that I could test DNS and port 1433 without paying for Bastion. I reserved Bastion for the final SSH session. 
 * <b>Blocked case simulated.</b> I proved the NSG blocks unauthorized traffic by changing the allow rule's source range. 
 
@@ -151,7 +151,7 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * <u>Root Cause</u>: Bastion needs a public IP resource. I assigned the deny policy to the rg-hub which includes the Bastion. The denied resource was the public IP address, not the Bastion itself.
 * <u>Resolution</u>: Removed `deny_public_ip-hub` from `rg-hub`, and assigned `deny_public_ip-spokes` to `rg-spokes`.
 * <u>Lesson learned</u>: Policy scope is part of the design. An assignment applies to everything inside its scope, so assigning the deny policy to rg-hub meant Bastion's public IP inherited it and was denied. Assigning the policy to rg-spokes, where the VM lived, fixed it.
-* <u>Evidence</u>: Policy scope before-and-after, the activity log entry, the error text, and the assignments list with no policy on rg-hub
+* <u>Evidence</u>: Policy scope before-and-after, the activity log entry, the error text, and the assignments list with no policy on rg-hub.
 * <u>Note</u>: I created the first assignment six days before I tested it, so I can't say how long enforcement takes to start. 
 
 <details>
@@ -279,11 +279,11 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 <b>Issue 4: NSG deny rule had no effect on the private endpoint</b> [hit naturally while testing]
 * <u>Ticket</u>: [GitHub Issue #4](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues/4)
 * <u>Ticket Summary</u>: "A network block I configured is not stopping unauthorized traffic."
-* <u>Symptom</u>: With the allow rule's source changed to 10.9.9.0/24 (so the Ubuntu-VM no longer matched) `nc -zv -w 5 10.2.0.4 1433` still succeeded
+* <u>Symptom</u>: With the allow rule's source changed to 10.9.9.0/24 (so the Ubuntu-VM no longer matched) `nc -zv -w 5 10.2.0.4 1433` still succeeded.
 * <u>Root Cause</u>: The Private Endpoint Network Policy on Database_Spoke-Subnet was disabled, so NSG rules were not applied to the traffic to the endpoint. 
 * <u>Resolution</u>: Database_Spoke-Subnet → Private endpoint network policy: Disabled → Network security groups. The same test then timed out. I restored the source to 10.1.0.0/24 and nc succeeded again.
 * <u>Lesson learned</u>: Verify a control by trying to break it. A passing test only means something if a failing test was possible.
-* <u>Evidence</u>: Rules list with 10.9.9.0/24, the `nc` success before the fix, the subnet setting, the `nc` timeout after, and the restored rules and success
+* <u>Evidence</u>: Rules list with 10.9.9.0/24, the `nc` success before the fix, the subnet setting, the `nc` timeout after, and the restored rules and success.
 
 <details>
 <summary>Screenshots for Issue 4 (10)</summary>
@@ -333,7 +333,7 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 <b>Other things I ran into:</b>
 * The VM size I planned (B1s) was not available because of a CPU quota, so I used Standard_D2als_v6 instead.
 * The first VM deployment gave the NIC a public IP, which I disassociated. 
-* The Bastion wizard defaulted to Premium SKU and a new VNet, so I changed it to Basic and Hub-Vnet before deploying
+* The Bastion wizard defaulted to Premium SKU and a new VNet, so I changed it to Basic and Hub-Vnet before deploying.
 * The policy wizard showed an expired access token error that looked like a configuration problem. Refreshing and signing in fixed it.
 * The first audit run said "None found" for every check. I tested it against a deliberately bad NSG rule and it still found nothing, because the subscription-wide `az ... list` calls returned almost nothing. I rewrote the script to list each resource group separately, and it then caught the test rule. 
 
@@ -426,10 +426,10 @@ Deleted `rg-hub` and `rg-spokes` on 1/1/2027. `az group list` now shows only `Ne
 </details>
 
 ## 6. Support Tooling
-* <b>Network Watcher Evidence</b> used Virtual Network Flow Logs for connection metadata
-* <b>Run Commands:</b> used throughout for `nslookup` and `nc`
-* <b>Script:</b> `scripts/audit-network.ps1`
-* <b>Tickets:</b> issues 1 to 4 filed as GitHub issues using the ticket template
+* <b>Network Watcher Evidence</b> used Virtual Network Flow Logs for connection metadata.
+* <b>Run Commands:</b> used throughout for `nslookup` and `nc`.
+* <b>Script:</b> `scripts/audit-network.ps1`.
+* <b>Tickets:</b> issues 1 to 4 filed as GitHub issues using the ticket template.
 
 <details>
 <summary>Network Watcher and boot diagnostics (4 screenshots)</summary>
