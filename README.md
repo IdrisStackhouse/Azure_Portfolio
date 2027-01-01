@@ -328,7 +328,8 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 * The VM size I planned (B1s) was not available because of a CPU quota, so I used Standard_D2als_v6 instead.
 * The first VM deployment gave the NIC a public IP, which I disassociated. 
 * The Bastion wizard defaulted to Premium SKU and a new Vnet, so I changed it to Basic and Hub-Vnet before deploying
-* The policy wizard showed an expired access token error that looked like a configuration problem. Refreshing and signing in fixed it. 
+* The policy wizard showed an expired access token error that looked like a configuration problem. Refreshing and signing in fixed it.
+* The first audit run said "None found" for every check. I tested it against a deliberately bad NSG rule and it still found nothing, because the subscription-wide `az ... list` calls returned almost nothing. I rewrote the script to list each resource group separately, and it then caught the test rule. 
 
 ## 5. FinOps: Cost & Cleanup Strategy
 
@@ -441,10 +442,14 @@ Delete `rg-hub` and `rg-spokes`, then confirm with `az group list` and a Cost Ma
 </details>
 
 <details>
-<summary>audit-network.ps1 output (1 screenshot)</summary>
+<summary>audit-network.ps1 output (2 screenshots)</summary>
 
-**1. `audit-network.ps1` output: no public IPs, no broad inbound NSG rules, no untagged resources**
+**1. Test NSG `nsg-audit-test` with an allow-from-anywhere SSH rule: check 2 flags it, and check 3 lists untagged resources**
 
-![audit-network.ps1 output: no public IPs, no broad inbound NSG rules, no untagged resources](evidence/network_audit_script.png)
+![Test NSG with an allow-from-anywhere SSH rule: check 2 flags it, and check 3 lists untagged resources](evidence/audit-script_bad-rule-detected.png)
+
+**2. After deleting the test NSG: check 2 is clean again**
+
+![After deleting the test NSG: check 2 is clean again](evidence/audit-script_after-cleanup.png)
 
 </details>
