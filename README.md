@@ -2,8 +2,8 @@
 
 **At a glance**
 
-* **Built:** a hub-and-spoke network to show how a database and a VM can be kept off the public internet by design. The Ubuntu VM has no public IP and is reachable only through Azure Bastion; Azure SQL is reachable only through a private endpoint with Private DNS, and Azure Policy denies public IPs in rg-spokes.
-* **Proof:** I hit or reproduced four failures and diagnosed each one layer by layer. They’re filed as tickets ([Issues #1 to #4](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues)).
+* **Built:** a hub-and-spoke network to show how a database and a VM can be kept off the public internet by design. The Ubuntu VM has no public IP and is reachable only through Azure Bastion. Azure SQL is reachable only through a private endpoint with Private DNS, and Azure Policy denies public IPs in rg-spokes.
+* **Proof:** I hit or reproduced four failures and diagnosed each one layer by layer. They're filed as tickets ([Issues #1 to #4](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues)).
 * **Cost:** $[final total] of a $15 budget. Everything was deleted on 1/1/2027, and the cleanup is confirmed.
 * **Jump to:** [Diagram](#2-architecture-diagram) · [Troubleshooting](#4-troubleshooting--lessons-learned) · [FinOps](#5-finops-cost--cleanup-strategy)
 
