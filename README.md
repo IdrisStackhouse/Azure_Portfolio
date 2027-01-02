@@ -352,12 +352,12 @@ Rates below are **effective rates from Cost Management** (billed cost divided by
 | Resource / Component | Billing Model & Effective Rate | FinOps Guardrail Applied | Observed cost (12/31) |
 | :--- | :--- | :--- | :--- |
 | **Budget (`AZ-104`)** | $15.00 per month, set at the billing-account scope | Cost alerts at 50%, 80%, 90% and 100%, plus a 110% forecast alert, set before any resource was created ([screenshot](evidence/finops_budget_alert-thresholds.png)). | $6.42 of $15.00 used |
-| **Private endpoint** | $0.010 per hour while it exists (about $7.30 per month if left running) | Deleted with the resource group after testing. It keeps billing until then, even when the VM is off. | $2.60 (259.9 hours) |
-| **Linux VM (Standard_D2als_v6)** | $0.080 per hour while running | Auto-shutdown enabled, 7:00 PM Eastern, with an email notice beforehand. Stopped between sessions. | $2.06 (25.6 hours) |
-| **Managed disk (Standard SSD, E4)** | $2.40 per month, billed even while the VM is stopped | Deleted with the resource group. | $1.01 disk + $0.02 operations |
-| **Azure Bastion (Basic)** | $0.190 per hour while provisioned | Deployed for validation only and deleted right after. Deployed 12/18 (used), 12/20 (not needed) and 12/31 (final session). Each deployment took about 11 to 12 minutes ([screenshot](evidence/finops_bastion_deployments.png)). | $0.30 (1.6 hours) |
-| **Bastion public IP (Standard, static)** | $0.005 per hour while the resource exists | Created 12/18 and deleted 12/20, about two days, so it outlived the first Bastion ([screenshot](evidence/finops_public-ip_activity-log.png)). | $0.26 (52.3 hours) |
-| **Private DNS zone** | $0.50 per month per zone, plus $0.40 per million queries | Deleted with the resource group. | $0.17 |
+| **Private endpoint** | $0.010 per hour while it exists (about $7.30 per month if left running) | Deleted with the resource group after testing. It keeps billing until then, even when the VM is off. | $2.85 (about 285 hours) |
+| **Linux VM (Standard_D2als_v6)** | $0.080 per hour while running | Auto-shutdown enabled, 7:00 PM Eastern, with an email notice beforehand. Stopped between sessions. | $3.59 (about 45 hours) |
+| **Managed disk (Standard SSD, E4)** | $2.40 per month, billed even while the VM is stopped | Deleted with the resource group. | $1.11 (disk and operations) |
+| **Azure Bastion (Basic)** | $0.190 per hour while provisioned | Deployed for validation only and deleted right after. Deployed 12/18 (used), 12/20 (not needed) and 12/31 (final session). Each deployment took about 11 to 12 minutes ([screenshot](evidence/finops_bastion_deployments.png)). | $0.35 (about 1.8 hours) |
+| **Bastion public IP (Standard, static)** | $0.005 per hour while the resource exists | Created 12/18 and deleted 12/20, about two days, so it outlived the first Bastion ([screenshot](evidence/finops_public-ip_activity-log.png)). | $0.24 (about 48 hours) |
+| **Private DNS zone** | $0.50 per month per zone, plus $0.40 per million queries | Deleted with the resource group. | $0.19 |
 | **Azure SQL Database** | Free offer, $0 within limits | Overage billing disabled; auto-pauses at the free limit. | $0.00 (meters `1 vCore - Free` and `General Purpose Data Stored - Free`) |
 | **Peering and other data transfer** | Per GB | Kept small by testing with `nc` and `nslookup` only. | Under $0.01 each |
 
@@ -370,11 +370,11 @@ Rates below are **effective rates from Cost Management** (billed cost divided by
 
 ### What the bill showed
 
-- **The private endpoint was the largest single cost** at $2.60, about 40% of the total and the bulk of the $2.86 Virtual Network line. It bills every hour until it is deleted, whether or not anything is using it.
+- **The private endpoint was the largest single cost** at $2.85, about 34% of the total and the bulk of the $3.12 Virtual Network line. It bills every hour until it is deleted, whether or not anything is using it.
 - **Stopping the VM does not stop the bill.** Auto-shutdown deallocates the VM, which ends its compute charge, but the disk and the private endpoint keep billing. Only deleting the resource groups ends those.
-- **The VM ran only 25.6 hours in total** across the whole build, because it was stopped between sessions.
-- **Bastion stayed cheap** at 1.6 billed hours in total, because each session was short and it was deleted the same day.
-- **The public IP billed far longer than Bastion did** (52.3 hours vs 1.6 hours). The public IP was created on 12/18 and not deleted until 12/20, so it kept billing after the first Bastion was gone. A public IP bills on its own, even with no Bastion attached, so it has to be deleted along with Bastion.
+- **The VM ran only about 45 hours in total** across the whole build, because it was stopped between sessions.
+- **Bastion stayed cheap** at about 1.8 billed hours in total, because each session was short and it was deleted the same day.
+- **The public IP billed far longer than Bastion did** (about 48 hours vs about 1.8 hours). The public IP was created on 12/18 and not deleted until 12/20, so it kept billing after the first Bastion was gone. A public IP bills on its own, even with no Bastion attached, so it has to be deleted along with Bastion.
 - **SQL cost nothing.** The Cost Management meters show the free offer applied and nothing was billed.
 
 ### Cleanup
