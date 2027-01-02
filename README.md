@@ -53,16 +53,21 @@ peer-hub-to-database/peer-database-to-hub<br>
 peer-web-to-database/peer-database-to-web
 
 ### Traffic Flow
-1. An admin connects to the VM through Bastion over the Hub-to-Web peering. The `nsg-web-spoke` allows only TCP 22 from the AzureBastionSubnet (10.0.0.0/26).
-2. The VM resolves `portfolio-sqlserver.database.windows.net` through a CNAME, and the Private DNS zone returns the private endpoint's IP of 10.2.0.4.
-3. The VM reaches the endpoint on TCP 1433 over the Web-to-Database peering. The `nsg-database-spoke` only allows 10.1.0.0/24 (Web_Spoke-Subnet) on port 1433 and denies everything else inbound. Database_Spoke-Subnet's private endpoint network policy is set to Network Security Groups. 
-4. Azure Policy `deny_public_ip-spokes` denies `Microsoft.Network/publicIPAddresses` in `rg-spokes`. Bastion lives in rg-hub, where the policy does not apply. 
+
+| Step | From → To | Protocol / Port | What allows it |
+| :--- | :--- | :--- | :--- |
+| 1. Admin access | Admin → Bastion → Ubuntu-VM, over the Hub-to-Web peering | SSH, TCP 22 | `nsg-web-spoke` allows only TCP 22 from the AzureBastionSubnet (10.0.0.0/26). |
+| 2. Name lookup | Ubuntu-VM → Private DNS zone | DNS | The VM resolves `portfolio-sqlserver.database.windows.net` through a CNAME, and the Private DNS zone returns the private endpoint's IP of 10.2.0.4. |
+| 3. Database connection | Ubuntu-VM → private endpoint, over the Web-to-Database peering | TCP 1433 | `nsg-database-spoke` only allows 10.1.0.0/24 (Web_Spoke-Subnet) on port 1433 and denies everything else inbound. |
+
+Database_Spoke-Subnet's private endpoint network policy is set to Network Security Groups, so the NSG rules apply to the private endpoint.
 
 ### Design Decisions
 * <b>SQL Server in Central US, Network in East US.</b> My subscription wouldn't allow me to create the server in East US, so I had to create it in Central US. The private endpoint has to be in the same region as the VNet, but the server it points to can be somewhere else. 
 * <b>DNS built by hand.</b> I chose not to use the endpoint wizard's DNS integration so that I could create the zone, A record and the VNet links myself. The wizard links only the endpoint's own VNet, which is not where the lookup runs in this design.
 * <b>Run Command for most tests.</b> Run Command goes through the Ubuntu-VM, so that I could test DNS and port 1433 without paying for Bastion. I reserved Bastion for the final SSH session. 
 * <b>Blocked case simulated.</b> I proved the NSG blocks unauthorized traffic by changing the allow rule's source range. 
+* <b>Azure Policy `deny_public_ip-spokes`.</b> It denies `Microsoft.Network/publicIPAddresses` in `rg-spokes`. Bastion lives in rg-hub, where the policy does not apply. [your words: one line on why the policy is scoped to rg-spokes and not rg-hub, see Issue 1]
 
 ## 3. Security & Least Privilege Controls
 | Threat/Risk Vector | Control Implemented | Verification Method |
@@ -125,7 +130,9 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 | 3 | [your words: symptom] | Name resolution (DNS) | [your words: root cause] | [your words: fix] |
 | 4 | [your words: symptom] | Filtering (NSG) | [your words: root cause] | [your words: fix] |
 
-<b>Issue 1: Bastion deployment denied by policy</b> [reproduced on purpose]
+<details>
+<summary><b>Issue 1: Bastion deployment denied by policy</b> [reproduced on purpose]</summary>
+
 * <u>Ticket</u>: [GitHub Issue #1](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues/1)
 * <u>Ticket Summary</u>: "Deploying the management host fails with a policy error. Nobody can administer the virtual machine."
 * <u>Symptom</u>: Validation failed when creating Bastion in rg-hub:
@@ -181,7 +188,11 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 </details>
 
-<b>Issue 2: Ubuntu-VM could not reach the SQL private endpoint</b> [reproduced on purpose]
+</details>
+
+<details>
+<summary><b>Issue 2: Ubuntu-VM could not reach the SQL private endpoint</b> [reproduced on purpose]</summary>
+
 
 * <u>Ticket</u>: [GitHub Issue #2](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues/2)
 * <u>Ticket Summary</u>: "The web server can't connect to the database, though both are running."
@@ -231,7 +242,11 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 </details>
 
-<b>Issue 3: SQL name resolved to a public address</b> [reproduced on purpose]
+</details>
+
+<details>
+<summary><b>Issue 3: SQL name resolved to a public address</b> [reproduced on purpose]</summary>
+
 
 * <u>Ticket</u>: [GitHub Issue #3](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues/3)
 * <u>Ticket Summary</u>: "The app is trying to reach the database over the public internet instead of the private network."
@@ -262,7 +277,11 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 
 </details>
 
-<b>Issue 4: NSG deny rule had no effect on the private endpoint</b> [hit naturally while testing]
+</details>
+
+<details>
+<summary><b>Issue 4: NSG deny rule had no effect on the private endpoint</b> [hit naturally while testing]</summary>
+
 * <u>Ticket</u>: [GitHub Issue #4](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues/4)
 * <u>Ticket Summary</u>: "A network block I configured is not stopping unauthorized traffic."
 * <u>Symptom</u>: With the allow rule's source changed to 10.9.9.0/24 (so the Ubuntu-VM no longer matched) `nc -zv -w 5 10.2.0.4 1433` still succeeded.
@@ -313,6 +332,8 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 **10. `nc` succeeds again with the restored rule**
 
 ![`nc` succeeds again with the restored rule](evidence/t4_restored_nc-success.png)
+
+</details>
 
 </details>
 
