@@ -67,7 +67,7 @@ Database_Spoke-Subnet's private endpoint network policy is set to Network Securi
 * <b>DNS built by hand.</b> I chose not to use the endpoint wizard's DNS integration so that I could create the zone, A record and the VNet links myself. The wizard links only the endpoint's own VNet, which is not where the lookup runs in this design.
 * <b>Run Command for most tests.</b> Run Command goes through the Ubuntu-VM, so that I could test DNS and port 1433 without paying for Bastion. I reserved Bastion for the final SSH session. 
 * <b>Blocked case simulated.</b> I proved the NSG blocks unauthorized traffic by changing the allow rule's source range. 
-* <b>Azure Policy `deny_public_ip-spokes`.</b> It denies `Microsoft.Network/publicIPAddresses` in `rg-spokes`. Bastion lives in rg-hub, where the policy does not apply. [your words: one line on why the policy is scoped to rg-spokes and not rg-hub, see Issue 1]
+* <b>Azure Policy `deny_public_ip-spokes`.</b> It denies `Microsoft.Network/publicIPAddresses` in `rg-spokes`. Bastion lives in rg-hub, where the policy does not apply. AzureBastion requires a Public IP address in order for external users to reach it in order to access the private resources in rg-spokes.
 * <b>Direct spoke-to-spoke peering.</b> [your words: why the spokes are peered directly instead of going through the hub, and the trade-off (see Issue 2 and section 7)]
 
 ## 3. Security & Least Privilege Controls
