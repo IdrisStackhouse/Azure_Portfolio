@@ -5,12 +5,16 @@
 * **Built:** a hub-and-spoke network to show how a database and a VM can be kept off the public internet by design. The Ubuntu VM has no public IP and is reachable only through Azure Bastion. Azure SQL is reachable only through a private endpoint with Private DNS, and Azure Policy denies public IPs in rg-spokes.
 * **Proof:** I hit or reproduced four failures and diagnosed each one layer by layer. They're filed as tickets ([Issues #1 to #4](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues)).
 * **Cost:** $[final total] of a $15 budget. Everything was deleted on 1/1/2027, and the cleanup is confirmed.
-* **Jump to:** [Diagram](#2-architecture-diagram) · [Troubleshooting](#4-troubleshooting--lessons-learned) · [FinOps](#5-finops-cost--cleanup-strategy)
+* **Jump to:** [Diagram](#2-architecture-diagram) · [Troubleshooting](#4-troubleshooting--lessons-learned) · [FinOps](#5-finops-cost--cleanup-strategy) · [What I'd do differently](#7-what-id-do-differently)
 
 ## 1. Overview & Business Problem
 Publicly exposed databases and VMs with public IPs are two of the most common cloud breach paths. This project builds an Azure hub-and-spoke network where a web-tier Linux VM can only be reached through Azure Bastion, an Azure SQL Database is only reachable by private IP, and Azure Policy blocks public IP creation so the design can't be undone by accident. 
 
 <b>Skills Shown:</b> network segmentation, VNet peering, NSGs, Private Endpoint and Private DNS, Azure Bastion, Azure Policy, layered troubleshooting, cost control
+
+### Why I Built This
+
+[Your words: why this project, what you wanted to prove to yourself and to a reader. Two to four sentences.]
 
 #### Resource Key
 
@@ -428,3 +432,12 @@ Deleted `rg-hub` and `rg-spokes` on 1/1/2027. `az group list` now shows only `Ne
 ![After deleting the test NSG: check 2 is clean again](evidence/audit-script_after-cleanup.png)
 
 </details>
+
+## 7. What I'd Do Differently
+
+[Your words: one intro sentence on what this build deliberately left out.]
+
+* <b>[Topic]</b>: [what is missing or simplified, and what a production version would do]
+* <b>[Topic]</b>: [...]
+* <b>[Topic]</b>: [...]
+* <b>Infrastructure as code</b>: [this build was made by hand in the portal; Project 3 rebuilds it in Terraform, link to the repo once it exists]
