@@ -4,7 +4,7 @@
 
 * **Built:** a hub-and-spoke network to show how a database and a VM can be kept off the public internet by design. The Ubuntu VM has no public IP and is reachable only through Azure Bastion. Azure SQL is reachable only through a private endpoint with Private DNS, and Azure Policy denies public IPs in rg-spokes.
 * **Proof:** I hit or reproduced four failures and diagnosed each one layer by layer. They're filed as tickets ([Issues #1 to #4](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues)).
-* **Cost:** $[final total] of a $15 budget. Everything was deleted on 1/1/2027, and the cleanup is confirmed.
+* **Cost:** $8.36 of a $15 budget. Everything was deleted on 1/1/2027, and the cleanup is confirmed.
 * **Jump to:** [Diagram](#2-architecture-diagram) · [Troubleshooting](#4-troubleshooting--lessons-learned) · [FinOps](#5-finops-cost--cleanup-strategy) · [What I'd do differently](#7-what-id-do-differently)
 
 ## 1. Overview & Business Problem
@@ -361,12 +361,12 @@ Rates below are **effective rates from Cost Management** (billed cost divided by
 | **Azure SQL Database** | Free offer, $0 within limits | Overage billing disabled; auto-pauses at the free limit. | $0.00 (meters `1 vCore - Free` and `General Purpose Data Stored - Free`) |
 | **Peering and other data transfer** | Per GB | Kept small by testing with `nc` and `nslookup` only. | Under $0.01 each |
 
-**Cost to date:** **$6.42** for December as of 12/31 (forecast $6.47), against the $15.00 budget. Cost data lags by several hours, so the final figure will be slightly higher. **[update after cleanup]**
+**Final cost:** **$8.36** from 12/3/2026 to 1/1/2027, against the $15.00 monthly budget ([screenshot](evidence/finops_final-cost-by-resource.png)). $1.89 of that was billed on 1/1, the day I deleted everything ([screenshot](evidence/finops_jan-cost-by-resource.png)).
 
 | Resource group | Cost |
 | :--- | :--- |
-| `rg-spokes` | $5.89 |
-| `rg-hub` | $0.53 |
+| `rg-spokes` | $7.77 |
+| `rg-hub` | $0.59 |
 
 ### What the bill showed
 
@@ -379,10 +379,10 @@ Rates below are **effective rates from Cost Management** (billed cost divided by
 
 ### Cleanup
 
-Deleted `rg-hub` and `rg-spokes` on 1/1/2027. `az group list` now shows only `NetworkWatcherRG`, which Azure creates automatically ([screenshot](evidence/cleanup_az-group-list.png)). **[final Cost Management check pending]**
+Deleted `rg-hub` and `rg-spokes` on 1/1/2027. `az group list` now shows only `NetworkWatcherRG`, which Azure creates automatically ([screenshot](evidence/cleanup_az-group-list.png)). A final check on 1/2/2027 shows `NetworkWatcherRG` as the only resource left in the subscription ([screenshot](evidence/cleanup_all-resources.png)).
 
 <details>
-<summary>FinOps screenshots (9)</summary>
+<summary>FinOps screenshots (12)</summary>
 
 **1. Cost by service and meter: private endpoint $2.60, VM $2.06, disk $1.01, Bastion $0.30**
 
@@ -419,6 +419,18 @@ Deleted `rg-hub` and `rg-spokes` on 1/1/2027. `az group list` now shows only `Ne
 **9. Cleanup: `az group list` shows only `NetworkWatcherRG`**
 
 ![Cleanup: az group list shows only NetworkWatcherRG](evidence/cleanup_az-group-list.png)
+
+**10. Cleanup: All resources shows only `NetworkWatcher_eastus`**
+
+![Cleanup: All resources shows only NetworkWatcher_eastus](evidence/cleanup_all-resources.png)
+
+**11. Final cost by resource, 12/3/2026 to 1/1/2027: $8.36**
+
+![Final cost by resource, 12/3/2026 to 1/1/2027: $8.36](evidence/finops_final-cost-by-resource.png)
+
+**12. Cost on 1/1/2027, the day of deletion: $1.89**
+
+![Cost on 1/1/2027, the day of deletion: $1.89](evidence/finops_jan-cost-by-resource.png)
 
 </details>
 
