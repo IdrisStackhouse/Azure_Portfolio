@@ -357,6 +357,7 @@ Rates below are **effective rates from Cost Management** (billed cost divided by
 | **Managed disk (Standard SSD, E4)** | $2.40 per month, billed even while the VM is stopped | Deleted with the resource group. | $1.11 (disk and operations) |
 | **Azure Bastion (Basic)** | $0.190 per hour while provisioned | Deployed for validation only and deleted right after. Deployed 12/18 (used), 12/20 (not needed) and 12/31 (final session). Each deployment took about 11 to 12 minutes ([screenshot](evidence/finops_bastion_deployments.png)). | $0.35 (about 1.8 hours) |
 | **Bastion public IP (Standard, static)** | $0.005 per hour while the resource exists | Created 12/18 and deleted 12/20, about two days, so it outlived the first Bastion ([screenshot](evidence/finops_public-ip_activity-log.png)). | $0.24 (about 48 hours) |
+| **VM public IP (`ubuntu-vm-ip`)** | $0.005 per hour while the resource exists | Created with the VM on 12/18 and deleted the same day, so the VM ended up with no public IP ([screenshot](evidence/finops_vm-public-ip_activity-log.png)). | $0.03 (a few hours) |
 | **Private DNS zone** | $0.50 per month per zone, plus $0.40 per million queries | Deleted with the resource group. | $0.19 |
 | **Azure SQL Database** | Free offer, $0 within limits | Overage billing disabled; auto-pauses at the free limit. | $0.00 (meters `1 vCore - Free` and `General Purpose Data Stored - Free`) |
 | **Peering and other data transfer** | Per GB | Kept small by testing with `nc` and `nslookup` only. | Under $0.01 each |
@@ -382,7 +383,7 @@ Rates below are **effective rates from Cost Management** (billed cost divided by
 Deleted `rg-hub` and `rg-spokes` on 1/1/2027. `az group list` now shows only `NetworkWatcherRG`, which Azure creates automatically ([screenshot](evidence/cleanup_az-group-list.png)). A final check on 1/2/2027 shows `NetworkWatcherRG` as the only resource left in the subscription ([screenshot](evidence/cleanup_all-resources.png)).
 
 <details>
-<summary>FinOps screenshots (12)</summary>
+<summary>FinOps screenshots (13)</summary>
 
 **1. Cost by service and meter: private endpoint $2.60, VM $2.06, disk $1.01, Bastion $0.30**
 
@@ -431,6 +432,10 @@ Deleted `rg-hub` and `rg-spokes` on 1/1/2027. `az group list` now shows only `Ne
 **12. Cost on 1/1/2027, the day of deletion: $1.89**
 
 ![Cost on 1/1/2027, the day of deletion: $1.89](evidence/finops_jan-cost-by-resource.png)
+
+**13. `ubuntu-vm-ip` activity log: VM public IP created and deleted on 12/18**
+
+![ubuntu-vm-ip activity log: VM public IP created and deleted on 12/18](evidence/finops_vm-public-ip_activity-log.png)
 
 </details>
 
