@@ -481,9 +481,9 @@ Deleted `rg-hub` and `rg-spokes` on 1/1/2027. `az group list` now shows only `Ne
 
 ## 7. What I'd Do Differently
 
-To keep this lab focused on core networking, DNS, policy troubleshooting, and well within a $15 budget, I intentionally left out spoke-to-spoke inspection (Azure Firewall), automated Private DNS at scale, centralized logging, and Terraform (which I’m covering in a later project).
+To keep this lab focused on core networking, DNS, policy troubleshooting, and well within a $15 budget, I intentionally left out spoke-to-spoke inspection (Azure Firewall), automated Private DNS at scale, centralized logging, and Terraform (which I'm covering in a later project).
 
-* <b>Spoke-to-spoke inspection</b>: The hub has no firewall or NVA (network virtual appliance), so traffic between spokes is not inspected or centrally controlled. Direct peering doesn't scale as spokes are added and is innefficient. A better design would route through a hub firewall with route tables. 
-* <b>Terraforrm</b>: This project was built in the portal, and I quickly realized how prone to errors that can be. Future project will be built in Terraform to avoid and demonstrate this. 
-* <b>Private DNS at scale</b>: Zones linked by hand would prove inneffecient in an enterprise environment.More spokes would call for a central DNS design managed by code.
-* <b>Logging & monitoring</b>: I only used Network Watcher by hand. NSG flow logs or diagnostics were not used, so no traffic history was recorded.
+* <b>Spoke-to-spoke inspection</b>: The hub has no firewall or NVA (network virtual appliance), so traffic between spokes is not inspected or centrally controlled. Direct peering doesn't scale as spokes are added and is harder to manage. A better design would route through a hub firewall with route tables. 
+* <b>Terraform</b>: This project was built in the portal, and I quickly realized how prone to errors that can be. A later project will rebuild this in Terraform to make the build repeatable and reviewable. 
+* <b>Private DNS at scale</b>: Zones linked by hand would prove inefficient in an enterprise environment, and a missing link is exactly what went wrong in Issue 3. More spokes would call for a central DNS design managed by code.
+* <b>Logging & monitoring</b>: I only used Network Watcher by hand. VNet flow logs or diagnostics were not used, so no traffic history was recorded.
