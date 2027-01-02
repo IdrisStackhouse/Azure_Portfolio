@@ -14,7 +14,7 @@ Publicly exposed databases and VMs with public IPs are two of the most common cl
 
 ### Why I Built This
 
-Anyone can follow a portal wizard and spin up a VM and a database. I built this to practice the part that actually matters in support: proving that traffic is blocked where it should be, allowed only where it has to be, and diagnosing failures when DNS, NSGs, or Azure Policy get in the way. Doing the Private DNS setup by hand and running negative tests forced me to isolate issues layer by layer instead of guessing.
+I built this to practice the part that actually matters in support: proving that traffic is blocked where it should be, allowed only where it has to be, and diagnosing failures when DNS, NSGs, or Azure Policy get in the way. Doing the Private DNS setup by hand and running negative tests forced me to isolate issues layer by layer instead of guessing.
 
 #### Resource Key
 
