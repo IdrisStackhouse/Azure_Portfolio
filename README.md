@@ -68,6 +68,7 @@ Database_Spoke-Subnet's private endpoint network policy is set to Network Securi
 * <b>Run Command for most tests.</b> Run Command goes through the Ubuntu-VM, so that I could test DNS and port 1433 without paying for Bastion. I reserved Bastion for the final SSH session. 
 * <b>Blocked case simulated.</b> I proved the NSG blocks unauthorized traffic by changing the allow rule's source range. 
 * <b>Azure Policy `deny_public_ip-spokes`.</b> It denies `Microsoft.Network/publicIPAddresses` in `rg-spokes`. Bastion lives in rg-hub, where the policy does not apply. [your words: one line on why the policy is scoped to rg-spokes and not rg-hub, see Issue 1]
+* <b>Direct spoke-to-spoke peering.</b> [your words: why the spokes are peered directly instead of going through the hub, and the trade-off (see Issue 2 and section 7)]
 
 ## 3. Security & Least Privilege Controls
 | Threat/Risk Vector | Control Implemented | Verification Method |
@@ -465,7 +466,7 @@ Deleted `rg-hub` and `rg-spokes` on 1/1/2027. `az group list` now shows only `Ne
 
 [Your words: one intro sentence on what this build deliberately left out.]
 
-* <b>[Topic]</b>: [what is missing or simplified, and what a production version would do]
+* <b>Spoke-to-spoke inspection</b>: [your words: the hub has no firewall or NVA, so traffic between spokes is not inspected or centrally controlled, and direct peering doesn't scale as spokes are added; what a production design would use instead]
 * <b>[Topic]</b>: [...]
 * <b>[Topic]</b>: [...]
 * <b>Infrastructure as code</b>: [this build was made by hand in the portal; Project 3 rebuilds it in Terraform, link to the repo once it exists]
