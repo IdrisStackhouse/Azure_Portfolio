@@ -118,6 +118,13 @@ peer-web-to-database/peer-database-to-web
 ## 4. Troubleshooting & Lessons Learned
 For each issue I note whether I hit it while building or reproduced it deliberately to practice diagnosis.
 
+| Issue | Symptom | Layer | Root cause | Fix |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Bastion deployment denied | Governance (Azure Policy) | The deny policy was scoped to `rg-hub`, so Bastion's public IP was blocked | Moved the policy to `rg-spokes` |
+| 2 | Timeout from the VM to the SQL private endpoint | Routing (VNet peering) | Peering is non-transitive and the spokes were not peered to each other | Recreated the spoke-to-spoke peerings |
+| 3 | [your words: symptom] | Name resolution (DNS) | [your words: root cause] | [your words: fix] |
+| 4 | [your words: symptom] | Filtering (NSG) | [your words: root cause] | [your words: fix] |
+
 <b>Issue 1: Bastion deployment denied by policy</b> [reproduced on purpose]
 * <u>Ticket</u>: [GitHub Issue #1](https://github.com/IdrisStackhouse/azure-p1-secure-hub-spoke/issues/1)
 * <u>Ticket Summary</u>: "Deploying the management host fails with a policy error. Nobody can administer the virtual machine."
