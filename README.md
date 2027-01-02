@@ -67,8 +67,8 @@ Database_Spoke-Subnet's private endpoint network policy is set to Network Securi
 * <b>DNS built by hand.</b> I chose not to use the endpoint wizard's DNS integration so that I could create the zone, A record and the VNet links myself. The wizard links only the endpoint's own VNet, which is not where the lookup runs in this design.
 * <b>Run Command for most tests.</b> Run Command goes through the Ubuntu-VM, so that I could test DNS and port 1433 without paying for Bastion. I reserved Bastion for the final SSH session. 
 * <b>Blocked case simulated.</b> I proved the NSG blocks unauthorized traffic by changing the allow rule's source range. 
-* <b>Azure Policy `deny_public_ip-spokes`.</b> It denies `Microsoft.Network/publicIPAddresses` in `rg-spokes`. Bastion lives in rg-hub, where the policy does not apply. AzureBastion requires a Public IP address in order for external users to reach it in order to access the private resources in rg-spokes.
-* <b>Direct spoke-to-spoke peering.</b> Due to VNet Peering not allowing traffic to pass through Hub-Vnet for Database_Spoke-Vnet and Web_Spoke-Vnet, they must be directly Peered together to allow communication between them. 
+* <b>Azure Policy `deny_public_ip-spokes`.</b> It denies `Microsoft.Network/publicIPAddresses` in `rg-spokes`. Bastion lives in rg-hub, where the policy does not apply. Azure Bastion requires a public IP address so that external users can reach it and access the private resources in rg-spokes.
+* <b>Direct spoke-to-spoke peering.</b> VNet peering doesn't allow traffic to pass through Hub-Vnet between Database_Spoke-Vnet and Web_Spoke-Vnet, so they need to be peered directly to communicate (see section 7). 
 
 ## 3. Security & Least Privilege Controls
 | Threat/Risk Vector | Control Implemented | Verification Method |
@@ -128,8 +128,8 @@ For each issue I note whether I hit it while building or reproduced it deliberat
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | Bastion deployment denied | Governance (Azure Policy) | The deny policy was scoped to `rg-hub`, so Bastion's public IP was blocked | Moved the policy to `rg-spokes` |
 | 2 | Timeout from the VM to the SQL private endpoint | Routing (VNet peering) | Peering is non-transitive and the spokes were not peered to each other | Recreated the spoke-to-spoke peerings |
-| 3 | Ubuntu-VM resolving to Microsoft Public IP and private endpoint | Name resolution (DNS) | Private DNS Zone only linked to Database_Spoke-Vnet. Not Web_Spoke-Vnet |  Added a virtual link from the Private DNS Zone to Web_Spoke-Vnet |
-| 4 | NSG deny rule still allowed traffic from other sources | Filtering (NSG) | Private endpoint network policy on Database_Spoke-Vnet was disabled | Enabled Private endpoint network policy on Database_Spoke-Vnet |
+| 3 | SQL name resolved to a public address | Name resolution (DNS) | Private DNS zone only linked to Database_Spoke-Vnet, not Web_Spoke-Vnet | Added a virtual network link from the Private DNS zone to Web_Spoke-Vnet |
+| 4 | Traffic to the private endpoint still succeeded after I changed the NSG to block it | Filtering (NSG) | Private endpoint network policy on Database_Spoke-Subnet was disabled | Set the private endpoint network policy on Database_Spoke-Subnet to Network security groups |
 
 <details>
 <summary><b>Issue 1: Bastion deployment denied by policy</b> [reproduced on purpose]</summary>
